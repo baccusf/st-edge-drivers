@@ -1,0 +1,29 @@
+{
+  "name": "swingVAngle",
+  "status": "proposed",
+  "attributes": {
+    "swingVAngle": {
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["value"],
+        "properties": {
+          "value": { "type": "string", "enum": ["60", "90"] }
+        }
+      },
+      "setter": "setSwingVAngle"
+    }
+  },
+  "commands": {
+    "setSwingVAngle": {
+      "name": "setSwingVAngle",
+      "arguments": [
+        {
+          "name": "value",
+          "optional": false,
+          "schema": { "type": "string", "enum": ["60", "90"] }
+        }
+      ]
+    }
+  }
+}

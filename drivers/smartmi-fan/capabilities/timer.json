@@ -1,0 +1,35 @@
+{
+  "name": "fanTimer",
+  "status": "proposed",
+  "attributes": {
+    "fanTimer": {
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["value"],
+        "properties": {
+          "value": {
+            "type": "string",
+            "enum": ["cancel", "1h", "2h", "3h", "4h", "5h", "6h", "7h", "8h"]
+          }
+        }
+      },
+      "setter": "setFanTimer"
+    }
+  },
+  "commands": {
+    "setFanTimer": {
+      "name": "setFanTimer",
+      "arguments": [
+        {
+          "name": "value",
+          "optional": false,
+          "schema": {
+            "type": "string",
+            "enum": ["cancel", "1h", "2h", "3h", "4h", "5h", "6h", "7h", "8h"]
+          }
+        }
+      ]
+    }
+  }
+}

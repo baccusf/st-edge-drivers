@@ -1,0 +1,5 @@
+name: "Smartmi Fan"
+packageKey: "smartmi-fan"
+description: "Local control for the Smartmi Air Circulator Fan 2 (Tuya v3.3, LAN)."
+permissions:
+  lan: {}

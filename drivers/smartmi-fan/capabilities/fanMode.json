@@ -1,0 +1,29 @@
+{
+  "name": "fanMode",
+  "status": "proposed",
+  "attributes": {
+    "fanMode": {
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["value"],
+        "properties": {
+          "value": { "type": "string", "enum": ["nature", "normal", "temp"] }
+        }
+      },
+      "setter": "setFanMode"
+    }
+  },
+  "commands": {
+    "setFanMode": {
+      "name": "setFanMode",
+      "arguments": [
+        {
+          "name": "value",
+          "optional": false,
+          "schema": { "type": "string", "enum": ["nature", "normal", "temp"] }
+        }
+      ]
+    }
+  }
+}

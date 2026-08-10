@@ -1,0 +1,29 @@
+{
+  "name": "swingHorizontal",
+  "status": "proposed",
+  "attributes": {
+    "swingHorizontal": {
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["value"],
+        "properties": {
+          "value": { "type": "string", "enum": ["on", "off"] }
+        }
+      },
+      "setter": "setSwingHorizontal"
+    }
+  },
+  "commands": {
+    "setSwingHorizontal": {
+      "name": "setSwingHorizontal",
+      "arguments": [
+        {
+          "name": "value",
+          "optional": false,
+          "schema": { "type": "string", "enum": ["on", "off"] }
+        }
+      ]
+    }
+  }
+}

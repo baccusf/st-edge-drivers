@@ -1,0 +1,29 @@
+{
+  "name": "childLock",
+  "status": "proposed",
+  "attributes": {
+    "childLock": {
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["value"],
+        "properties": {
+          "value": { "type": "string", "enum": ["on", "off"] }
+        }
+      },
+      "setter": "setChildLock"
+    }
+  },
+  "commands": {
+    "setChildLock": {
+      "name": "setChildLock",
+      "arguments": [
+        {
+          "name": "value",
+          "optional": false,
+          "schema": { "type": "string", "enum": ["on", "off"] }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,3 @@
+# No radio fingerprints: this is a LAN (Wi-Fi/Tuya) driver. Devices are not
+# auto-joined by Zigbee/Z-Wave signature; they are created by the driver's
+# discovery handler and configured via device Settings (deviceId/localKey/IP).
