@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."   # driver root (drivers/smartmi-fan)
 # require "tuya.crypto"       -> src/tuya/crypto.lua
 # require "dp_map"            -> src/dp_map.lua
 # require "bit32"             -> test/support/bit32.lua  (test only)
-export LUA_PATH="src/?.lua;src/?/init.lua;test/support/?.lua;;"
+export LUA_PATH="src/?.lua;src/?/init.lua;test/support/?.lua;test/golden/?.lua;;"
 
 fail=0
 for t in test/test_*.lua; do

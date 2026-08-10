@@ -5,7 +5,6 @@ Lockbox.ALLOW_INSECURE = true  -- lockbox is pure-Lua; fine for Tuya LAN keys
 
 local AES128 = require "lockbox.cipher.aes128"
 local ECB = require "lockbox.cipher.mode.ecb"
-local PKCS7 = require "lockbox.padding.pkcs7"
 local ZeroPad = require "lockbox.padding.zero"
 local MD5 = require "lockbox.digest.md5"
 local Array = require "lockbox.util.array"
@@ -13,14 +12,24 @@ local Stream = require "lockbox.util.stream"
 
 local M = {}
 
+-- Standard PKCS7 pad to the 16-byte block. Critically, a block-aligned input
+-- gets a full extra 0x10 block appended (lockbox's own PKCS7 omits this, which
+-- would corrupt any 16-byte-multiple payload — see test_protocol speed_2).
+local function pkcs7_pad(s)
+  local n = 16 - (#s % 16)
+  return s .. string.rep(string.char(n), n)
+end
+
 -- AES-128-ECB encrypt with PKCS7 padding. key: 16-byte string. returns raw bytes.
+-- We pad manually (correct PKCS7) then use ZeroPad, which is a no-op on the
+-- already-block-aligned input.
 function M.encrypt(key, plaintext)
   local cipher = ECB.Cipher()
     .setKey(Array.fromString(key))
     .setBlockCipher(AES128)
-    .setPadding(PKCS7)
+    .setPadding(ZeroPad)
   local bytes = cipher.init()
-    .update(Stream.fromString(plaintext))
+    .update(Stream.fromString(pkcs7_pad(plaintext)))
     .finish()
     .asBytes()
   return Array.toString(bytes)
