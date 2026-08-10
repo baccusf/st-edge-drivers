@@ -1,0 +1,10 @@
+# 파이썬
+phase1-python/.venv/
+__pycache__/
+*.pyc
+
+# 비밀정보 — localKey/API키가 들어있으므로 절대 커밋 금지
+devices.json
+snapshot.json
+tinytuya.json
+*.secret
