@@ -1,7 +1,10 @@
 # 파이썬
-phase1-python/.venv/
+**/.venv/
 __pycache__/
 *.pyc
+
+# 외부 도구 클론 (별도 레포)
+phase1-python/tuya-local-key/
 
 # 비밀정보 — localKey/API키가 들어있으므로 절대 커밋 금지
 devices.json
