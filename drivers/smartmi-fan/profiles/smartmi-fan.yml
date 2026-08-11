@@ -1,10 +1,6 @@
-# Smartmi Air Circulator Fan 2 — device profile.
-#
-# IMPORTANT: the custom capability ids below use the placeholder namespace
-# "REPLACE_NS". After running `smartthings capabilities:create -i
-# capabilities/<file>.json` for each custom capability, the CLI returns the
-# real id (e.g. "abc123de.fanMode"). Replace REPLACE_NS with your namespace
-# before packaging, or the profile will fail to resolve.
+# Smartmi Air Circulator Fan 2 — profile (v1).
+# v1 uses only STANDARD capabilities so the driver installs with no custom
+# capability setup. Custom capabilities (mode/swing/angle/timer/etc.) come in v2.
 name: smartmi-fan
 components:
   - id: main
@@ -13,50 +9,11 @@ components:
         version: 1
       - id: fanSpeed
         version: 1
-      - id: REPLACE_NS.fanMode
-        version: 1
-      - id: REPLACE_NS.swingHorizontal
-        version: 1
-      - id: REPLACE_NS.swingVertical
-        version: 1
-      - id: REPLACE_NS.swingHAngle
-        version: 1
-      - id: REPLACE_NS.swingVAngle
-        version: 1
-      - id: REPLACE_NS.fanTimer
-        version: 1
-      - id: REPLACE_NS.childLock
-        version: 1
-      - id: REPLACE_NS.beepSound
-        version: 1
       - id: refresh
         version: 1
     categories:
       - name: Fan
-# Battery: the fan has an internal battery, but its DP was not exposed by the
-# initial status query in Phase 1 (see phase1-python/DP_MAP.md). The `battery`
-# capability is intentionally omitted from v1 and added once the DP is found.
 preferences:
-  - name: deviceId
-    title: "Tuya Device ID"
-    description: "The device id from Phase 1 (e.g. ebd8e7f3313e21bd8casdj)."
-    required: true
-    preferenceType: string
-    definition:
-      stringType: text
-      minLength: 20
-      maxLength: 22
-      default: ""
-  - name: localKey
-    title: "Tuya Local Key"
-    description: "The device local key (kept on-device; never leaves the hub)."
-    required: true
-    preferenceType: string
-    definition:
-      stringType: password
-      minLength: 16
-      maxLength: 16
-      default: ""
   - name: ipAddress
     title: "Device IP Address"
     description: "The fan's LAN IP (reserve it in your router, e.g. 192.168.1.43)."
@@ -67,3 +24,31 @@ preferences:
       minLength: 7
       maxLength: 15
       default: ""
+  - name: deviceId
+    title: "Tuya Device ID"
+    description: "e.g. ebd8e7f3313e21bd8casdj"
+    required: true
+    preferenceType: string
+    definition:
+      stringType: text
+      minLength: 20
+      maxLength: 22
+      default: ""
+  - name: localKey
+    title: "Tuya Local Key (16 chars OR 32 hex)"
+    description: "Paste the 16-char key, or enter it as 32 hex chars to avoid keyboard issues."
+    required: true
+    preferenceType: string
+    definition:
+      stringType: password
+      minLength: 16
+      maxLength: 32
+      default: ""
+  - name: pollingInterval
+    title: "Polling Interval (seconds)"
+    required: false
+    preferenceType: integer
+    definition:
+      minimum: 10
+      maximum: 3600
+      default: 60
