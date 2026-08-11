@@ -8,14 +8,16 @@ local tuya = require "tuya33"
 local discovery = require "discovery"
 
 local NS = "platehouse25043."
-local fanMode  = capabilities[NS .. "fanMode"]
-local swingV   = capabilities[NS .. "swingVertical"]
-local swingH   = capabilities[NS .. "swingHorizontal"]
-local angleV   = capabilities[NS .. "swingVAngle"]
-local angleH   = capabilities[NS .. "swingHAngle"]
-local timerCap = capabilities[NS .. "fanTimer"]
-local childCap = capabilities[NS .. "childLock"]
-local beepCap  = capabilities[NS .. "beepSound"]
+-- NOTE: capability id suffix = camelCase(name), which differs from the
+-- attribute/command names. Ids confirmed from `capabilities:create` output.
+local fanMode  = capabilities[NS .. "fanMode"]          -- attr fanMode
+local swingV   = capabilities[NS .. "verticalSwing"]    -- attr swingVertical
+local swingH   = capabilities[NS .. "horizontalSwing"]  -- attr swingHorizontal
+local angleV   = capabilities[NS .. "verticalAngle"]    -- attr swingVAngle
+local angleH   = capabilities[NS .. "horizontalAngle"]  -- attr swingHAngle
+local timerCap = capabilities[NS .. "timer"]            -- attr fanTimer
+local childCap = capabilities[NS .. "childLock"]        -- attr childLock
+local beepCap  = capabilities[NS .. "buzzer"]           -- attr beepSound
 
 local POLLING_TIMER = "polling_timer"
 local DEFAULT_POLL = 60

@@ -11,19 +11,19 @@ components:
         version: 1
       - id: platehouse25043.fanMode
         version: 1
-      - id: platehouse25043.swingVertical
+      - id: platehouse25043.verticalSwing
         version: 1
-      - id: platehouse25043.swingHorizontal
+      - id: platehouse25043.horizontalSwing
         version: 1
-      - id: platehouse25043.swingVAngle
+      - id: platehouse25043.verticalAngle
         version: 1
-      - id: platehouse25043.swingHAngle
+      - id: platehouse25043.horizontalAngle
         version: 1
-      - id: platehouse25043.fanTimer
+      - id: platehouse25043.timer
         version: 1
       - id: platehouse25043.childLock
         version: 1
-      - id: platehouse25043.beepSound
+      - id: platehouse25043.buzzer
         version: 1
       - id: refresh
         version: 1
