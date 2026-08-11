@@ -1,12 +1,14 @@
 -- Tuya v3.3 local client for the Smartmi fan.
 -- Socket + framing based on the proven WoongTs/tuya-fan-1570C implementation
--- (uses the Edge-native st.security for AES-128-ECB). Additions:
---   * accepts the local key as raw 16 bytes OR 32 hex chars (avoids mobile
---     keyboard mangling of special characters)
---   * 3.3 only (our fan is always 3.3)
+-- (Edge-native st.security AES-128-ECB). Robustness additions:
+--   * localKey accepted as raw 16 bytes OR 32 hex chars (keyboard-safe entry)
+--   * response decode auto-detects the ciphertext offset (retcode / 3.3 header)
+--     by trying block-aligned candidates and keeping the one that yields JSON
+--   * decode never throws; SET is fire-and-poll (success once the frame is sent)
 local socket = require "cosock.socket"
 local json = require "st.json"
 local security = require "st.security"
+local log = require "log"
 
 local M = {}
 
@@ -40,14 +42,20 @@ local function crc32(data)
   return (~crc) & UINT32_MASK
 end
 
-local function strip_json(payload)
-  local first = payload:find("{", 1, true)
+local function to_hex(s, n)
+  n = math.min(n or #s, #s)
+  return (s:sub(1, n):gsub(".", function(c) return string.format("%02x", c:byte()) end))
+end
+
+local function strip_json(plain)
+  if not plain then return nil end
+  local first = plain:find("{", 1, true)
   local last
-  for i = #payload, 1, -1 do
-    if payload:sub(i, i) == "}" then last = i break end
+  for i = #plain, 1, -1 do
+    if plain:sub(i, i) == "}" then last = i break end
   end
   if not first or not last or last < first then return nil end
-  return payload:sub(first, last)
+  return plain:sub(first, last)
 end
 
 local function pack_message(seqno, cmd, payload)
@@ -71,6 +79,8 @@ local function read_exact(sock, len)
   return table.concat(chunks)
 end
 
+-- Returns { seqno, cmd, payload } where payload is everything between the
+-- length field and the trailing crc(4)+suffix(4) — retcode NOT stripped here.
 local function receive_message(sock)
   local header = read_exact(sock, 16)
   local prefix, seqno, cmd, length = string.unpack(">I4I4I4I4", header)
@@ -81,7 +91,7 @@ local function receive_message(sock)
   local actual_crc, suffix = string.unpack(">I4I4", rest:sub(#rest - 7))
   if suffix ~= SUFFIX then error(string.format("bad suffix 0x%08X", suffix)) end
   if actual_crc ~= crc32(signed) then error("CRC check failed") end
-  return { seqno = seqno, cmd = cmd, payload = rest:sub(5, #rest - 8) }
+  return { seqno = seqno, cmd = cmd, payload = rest:sub(1, #rest - 8) }
 end
 
 local function encode_command(seqno, cmd, plaintext, key)
@@ -92,43 +102,71 @@ local function encode_command(seqno, cmd, plaintext, key)
   return pack_message(seqno, cmd, encrypted)
 end
 
+-- Try candidate ciphertext slices (whole payload, retcode-stripped, and
+-- 3.3-header-stripped). Only block-aligned candidates are attempted; the first
+-- that decrypts to JSON wins. This tolerates our fan's exact response framing.
 local function decode_payload(message, key)
-  if not message or not message.payload or #message.payload == 0 then return nil end
-  local encrypted = message.payload
-  if encrypted:sub(1, #PROTOCOL_33_HEADER) == PROTOCOL_33_HEADER then
-    encrypted = encrypted:sub(#PROTOCOL_33_HEADER + 1)
+  local payload = message and message.payload
+  if not payload or #payload == 0 then return nil end
+
+  local candidates = { payload }
+  if payload:sub(1, #PROTOCOL_33_HEADER) == PROTOCOL_33_HEADER then
+    candidates[#candidates + 1] = payload:sub(#PROTOCOL_33_HEADER + 1)
   end
-  local plain = security.decrypt_bytes(encrypted, key, AES_ECB)
-  local body = strip_json(plain)
-  if not body then return nil end
-  return json.decode(body)
+  if #payload > 4 then
+    candidates[#candidates + 1] = payload:sub(5) -- drop 4-byte retcode
+  end
+
+  for _, c in ipairs(candidates) do
+    if #c > 0 and (#c % 16) == 0 then
+      local ok, plain = pcall(security.decrypt_bytes, c, key, AES_ECB)
+      if ok and plain then
+        local body = strip_json(plain)
+        if body then
+          local dok, decoded = pcall(json.decode, body)
+          if dok and decoded then return decoded end
+        end
+      end
+    end
+  end
+
+  log.warn(string.format("Smartmi decode: no JSON (cmd=%s len=%d head=%s)",
+    tostring(message.cmd), #payload, to_hex(payload, 16)))
+  return nil
 end
 
 local function compact_json(t)
   return (json.encode(t):gsub("%s+", ""))
 end
 
--- cfg = { ip, device_id, key(16 raw bytes) }
+-- Sends the command; reads up to 3 frames looking for a decodable one.
+-- Never throws on receive/decode. Throws only on connect/send failure.
+-- Returns (send_ok, decoded_or_nil).
 local function request(cfg, cmd, plaintext)
   local sock = assert(socket.tcp())
   sock:settimeout(TIMEOUT)
   local ok, err = sock:connect(cfg.ip, PORT)
   if not ok then sock:close() error("TCP connect failed: " .. tostring(err)) end
 
-  local rok, resp = pcall(function()
+  local send_ok = pcall(function()
     assert(sock:send(encode_command(1, cmd, plaintext, cfg.key)))
+  end)
+
+  local decoded = nil
+  if send_ok then
     for _ = 1, 3 do
-      local msg = receive_message(sock)
+      local rok, msg = pcall(receive_message, sock)
+      if not rok then break end
       if msg.payload and #msg.payload > 0 then
-        local decoded = decode_payload(msg, cfg.key)
-        if decoded then return decoded end
+        decoded = decode_payload(msg, cfg.key)
+        if decoded then break end
       end
     end
-    return nil
-  end)
+  end
+
   sock:close()
-  if not rok then error(resp) end
-  return resp
+  if not send_ok then error("send failed") end
+  return true, decoded
 end
 
 function M.status(cfg)
@@ -136,7 +174,8 @@ function M.status(cfg)
     gwId = cfg.device_id, devId = cfg.device_id,
     uid = cfg.device_id, t = tostring(os.time()),
   })
-  return request(cfg, CMD_DP_QUERY, payload)
+  local _, decoded = request(cfg, CMD_DP_QUERY, payload)
+  return decoded
 end
 
 function M.set_values(cfg, values)
@@ -144,8 +183,8 @@ function M.set_values(cfg, values)
     devId = cfg.device_id, uid = cfg.device_id,
     t = tostring(os.time()), dps = values,
   })
-  local resp = request(cfg, CMD_CONTROL, payload)
-  return resp ~= nil, resp
+  local ok = request(cfg, CMD_CONTROL, payload) -- throws on send failure
+  return ok == true
 end
 
 return M
