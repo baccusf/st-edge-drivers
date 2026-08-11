@@ -18,6 +18,7 @@ local PREFIX = 0x000055AA
 local SUFFIX = 0x0000AA55
 local CMD_CONTROL = 0x07
 local CMD_DP_QUERY = 0x0A
+local CMD_DP_QUERY_NEW = 0x10
 local PROTOCOL_33_HEADER = "3.3" .. string.rep("\0", 12)
 local AES_ECB = { cipher = "aes128-ecb", padding = true }
 local UINT32_MASK = 0xFFFFFFFF
@@ -96,7 +97,7 @@ end
 
 local function encode_command(seqno, cmd, plaintext, key)
   local encrypted = security.encrypt_bytes(plaintext, key, AES_ECB)
-  if cmd ~= CMD_DP_QUERY then
+  if cmd ~= CMD_DP_QUERY and cmd ~= CMD_DP_QUERY_NEW then
     encrypted = PROTOCOL_33_HEADER .. encrypted
   end
   return pack_message(seqno, cmd, encrypted)
@@ -170,21 +171,28 @@ local function request(cfg, cmd, plaintext)
 end
 
 function M.status(cfg)
-  local payload = compact_json({
-    gwId = cfg.device_id, devId = cfg.device_id,
-    uid = cfg.device_id, t = tostring(os.time()),
-  })
-  local _, decoded = request(cfg, CMD_DP_QUERY, payload)
-  return decoded
+  local function query(cmd)
+    local payload = compact_json({
+      gwId = cfg.device_id, devId = cfg.device_id,
+      uid = cfg.device_id, t = tostring(os.time()),
+    })
+    local ok, _, decoded = pcall(request, cfg, cmd, payload)
+    if ok then return decoded end
+    return nil
+  end
+  -- Our fan often ignores classic DP_QUERY; fall back to DP_QUERY_NEW.
+  return query(CMD_DP_QUERY) or query(CMD_DP_QUERY_NEW)
 end
 
+-- Returns (sent_ok, decoded). The CONTROL response usually carries the
+-- updated dps, which the caller can use as authoritative state.
 function M.set_values(cfg, values)
   local payload = compact_json({
     devId = cfg.device_id, uid = cfg.device_id,
     t = tostring(os.time()), dps = values,
   })
-  local ok = request(cfg, CMD_CONTROL, payload) -- throws on send failure
-  return ok == true
+  local sent, decoded = request(cfg, CMD_CONTROL, payload) -- throws on send failure
+  return sent == true, decoded
 end
 
 return M

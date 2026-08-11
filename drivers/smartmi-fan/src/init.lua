@@ -53,14 +53,12 @@ local function poll(device, force)
   end
   local ok, resp = pcall(tuya.status, cfg)
   if not ok or type(resp) ~= "table" or type(resp.dps) ~= "table" then
-    local n = (device:get_field(FAILED_READS) or 0) + 1
-    device:set_field(FAILED_READS, n)
-    log.warn(string.format("Smartmi fan status read failed (%d/%d): %s",
-      n, MAX_FAILED_READS, tostring(resp)))
-    if n >= MAX_FAILED_READS then device:offline() end
+    -- Our fan often does not answer status queries. Do NOT mark offline on a
+    -- failed read (that would lock the UI); state is driven by CONTROL
+    -- responses instead. Just log for diagnostics.
+    log.info("Smartmi fan status read empty/failed: " .. tostring(resp))
     return false
   end
-  device:set_field(FAILED_READS, 0)
   device:online()
   emit_status(device, resp.dps)
   return true
@@ -72,12 +70,20 @@ local function set_dps(device, values)
     log.warn("Cannot send Smartmi fan command: " .. err)
     return false
   end
-  local ok, success = pcall(tuya.set_values, cfg, values)
-  if not ok or not success then
-    log.warn("Smartmi fan command failed: " .. tostring(success))
+  local pok, sent, resp = pcall(tuya.set_values, cfg, values)
+  if not pok then
+    log.warn("Smartmi fan command failed: " .. tostring(sent))
     return false
   end
-  device.thread:call_with_delay(1, function() pcall(poll, device, true) end)
+  if not sent then
+    log.warn("Smartmi fan command not sent")
+    return false
+  end
+  device:online()
+  -- The CONTROL response usually carries the real dps — use it as truth.
+  if type(resp) == "table" and type(resp.dps) == "table" then
+    emit_status(device, resp.dps)
+  end
   return true
 end
 
@@ -134,6 +140,7 @@ local function stop_polling(device)
 end
 
 local function device_init(_, device)
+  device:online() -- optimistic; commands work even if status queries don't
   if get_config(device) then
     start_polling(device)
     pcall(poll, device, true)
