@@ -7,12 +7,13 @@ local log = require "log"
 local tuya = require "tuya33"
 local discovery = require "discovery"
 
+local fanMode = capabilities["platehouse25043.fanMode"]
+
 local POLLING_TIMER = "polling_timer"
-local FAILED_READS = "failed_reads"
-local MAX_FAILED_READS = 3
 local DEFAULT_POLL = 60
 
-local DPS = { POWER = "1", SPEED = "3" }
+local DPS = { POWER = "1", SPEED = "3", MODE = "2" }
+local MODES = { nature = true, normal = true, temp = true }
 
 local function get_config(device)
   local ip = device.preferences.ipAddress
@@ -42,6 +43,9 @@ local function emit_status(device, dps)
   end
   if dps[DPS.SPEED] ~= nil then
     device:emit_event(capabilities.fanSpeed.fanSpeed(clamp_speed(dps[DPS.SPEED])))
+  end
+  if dps[DPS.MODE] ~= nil and MODES[dps[DPS.MODE]] then
+    device:emit_event(fanMode.fanMode({ value = dps[DPS.MODE] }))
   end
 end
 
@@ -116,6 +120,14 @@ local function set_speed(_, device, command)
   end
 end
 
+local function set_mode(_, device, command)
+  local mode = command.args.fanMode
+  if not MODES[mode] then return end
+  if set_dps(device, { [DPS.MODE] = mode }) then
+    device:emit_event(fanMode.fanMode({ value = mode }))
+  end
+end
+
 local function refresh(_, device)
   pcall(poll, device, true)
 end
@@ -179,6 +191,9 @@ local driver = Driver("smartmi-fan", {
     },
     [capabilities.fanSpeed.ID] = {
       [capabilities.fanSpeed.commands.setFanSpeed.NAME] = set_speed,
+    },
+    [fanMode.ID] = {
+      [fanMode.commands.setFanMode.NAME] = set_mode,
     },
     [capabilities.refresh.ID] = {
       [capabilities.refresh.commands.refresh.NAME] = refresh,

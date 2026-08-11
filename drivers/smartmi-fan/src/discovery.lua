@@ -8,11 +8,11 @@ function discovery.create_device(driver)
     driver:try_create_device({
       type = "LAN",
       device_network_id = dni,
-      label = "Smartmi Fan",
+      label = "Smartmi Air Circulator Fan",
       profile = "smartmi-fan",
       manufacturer = "Smartmi",
       model = "ZLBPKQXHS02ZM",
-      vendor_provided_label = "Smartmi Air Circulator Fan 2",
+      vendor_provided_label = "Smartmi Air Circulator Fan",
     })
   end)
   if not ok then

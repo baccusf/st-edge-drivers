@@ -9,6 +9,8 @@ components:
         version: 1
       - id: fanSpeed
         version: 1
+      - id: platehouse25043.fanMode
+        version: 1
       - id: refresh
         version: 1
     categories:
