@@ -1,0 +1,37 @@
+{
+  "dashboard": {
+    "states": [
+      { "label": "{{fanMode.value}}" }
+    ],
+    "actions": []
+  },
+  "detailView": [
+    {
+      "label": "바람 모드",
+      "displayType": "list",
+      "list": {
+        "command": {
+          "name": "setFanMode",
+          "alternatives": [
+            { "key": "nature", "value": "자연풍", "type": "active" },
+            { "key": "normal", "value": "다이렉트풍", "type": "active" },
+            { "key": "temp", "value": "감지", "type": "active" }
+          ],
+          "argumentType": "string"
+        },
+        "state": {
+          "value": "fanMode.value",
+          "alternatives": [
+            { "key": "nature", "value": "자연풍", "type": "active" },
+            { "key": "normal", "value": "다이렉트풍", "type": "active" },
+            { "key": "temp", "value": "감지", "type": "active" }
+          ]
+        }
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [],
+    "actions": []
+  }
+}
