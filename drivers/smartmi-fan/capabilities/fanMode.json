@@ -1,6 +1,6 @@
 {
   "id": "fanMode",
-  "name": "Fan Mode",
+  "name": "팬 모드",
   "attributes": {
     "fanMode": {
       "schema": {

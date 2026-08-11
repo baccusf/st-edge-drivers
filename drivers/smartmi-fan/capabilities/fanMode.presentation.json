@@ -7,7 +7,7 @@
   },
   "detailView": [
     {
-      "label": "바람 모드",
+      "label": "팬 모드",
       "displayType": "list",
       "list": {
         "command": {
