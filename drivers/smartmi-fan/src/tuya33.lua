@@ -110,22 +110,37 @@ local function decode_payload(message, key)
   local payload = message and message.payload
   if not payload or #payload == 0 then return nil end
 
-  local candidates = { payload }
-  if payload:sub(1, #PROTOCOL_33_HEADER) == PROTOCOL_33_HEADER then
-    candidates[#candidates + 1] = payload:sub(#PROTOCOL_33_HEADER + 1)
+  -- The ciphertext may be prefixed by a 4-byte retcode and/or a 15-byte "3.3"
+  -- version header, in either combination. Our fan's cmd=8 status push is
+  -- retcode + "3.3" header + ciphertext, so we must strip BOTH. Build all
+  -- block-aligned candidates and try each.
+  local seen, candidates = {}, {}
+  local function add(s)
+    if #s > 0 and (#s % 16) == 0 and not seen[s] then
+      seen[s] = true
+      candidates[#candidates + 1] = s
+    end
   end
-  if #payload > 4 then
-    candidates[#candidates + 1] = payload:sub(5) -- drop 4-byte retcode
+  local bases = { payload }
+  if #payload >= 4 then bases[#bases + 1] = payload:sub(5) end -- drop retcode
+  for _, base in ipairs(bases) do
+    add(base)
+    if base:sub(1, #PROTOCOL_33_HEADER) == PROTOCOL_33_HEADER then
+      add(base:sub(#PROTOCOL_33_HEADER + 1)) -- drop "3.3" header too
+    end
   end
 
   for _, c in ipairs(candidates) do
-    if #c > 0 and (#c % 16) == 0 then
-      local ok, plain = pcall(security.decrypt_bytes, c, key, AES_ECB)
-      if ok and plain then
-        local body = strip_json(plain)
-        if body then
-          local dok, decoded = pcall(json.decode, body)
-          if dok and decoded then return decoded end
+    local ok, plain = pcall(security.decrypt_bytes, c, key, AES_ECB)
+    if ok and plain then
+      local body = strip_json(plain)
+      if body then
+        local dok, decoded = pcall(json.decode, body)
+        if dok and decoded then
+          if not decoded.dps and decoded.data and decoded.data.dps then
+            decoded.dps = decoded.data.dps
+          end
+          return decoded
         end
       end
     end
