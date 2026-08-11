@@ -1,0 +1,64 @@
+{
+  "dashboard": {
+    "states": [
+      {
+        "label": "{{swingHAngle.value}}"
+      }
+    ],
+    "actions": [],
+    "panelItems": []
+  },
+  "detailView": [
+    {
+      "label": "좌우 각도",
+      "displayType": "list",
+      "list": {
+        "command": {
+          "name": "setSwingHAngle",
+          "alternatives": [
+            {
+              "key": "60",
+              "value": "60°",
+              "type": "active"
+            },
+            {
+              "key": "90",
+              "value": "90°",
+              "type": "active"
+            },
+            {
+              "key": "120",
+              "value": "120°",
+              "type": "active"
+            }
+          ],
+          "argumentType": "string"
+        },
+        "state": {
+          "value": "swingHAngle.value",
+          "alternatives": [
+            {
+              "key": "60",
+              "value": "60°",
+              "type": "active"
+            },
+            {
+              "key": "90",
+              "value": "90°",
+              "type": "active"
+            },
+            {
+              "key": "120",
+              "value": "120°",
+              "type": "active"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [],
+    "actions": []
+  }
+}

@@ -1,15 +1,23 @@
 {
-  "name": "childLock",
-  "status": "proposed",
+  "id": "childLock",
+  "name": "차일드 락",
   "attributes": {
     "childLock": {
       "schema": {
         "type": "object",
-        "additionalProperties": false,
-        "required": ["value"],
         "properties": {
-          "value": { "type": "string", "enum": ["on", "off"] }
-        }
+          "value": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ]
       },
       "setter": "setChildLock"
     }
@@ -19,9 +27,15 @@
       "name": "setChildLock",
       "arguments": [
         {
-          "name": "value",
+          "name": "childLock",
           "optional": false,
-          "schema": { "type": "string", "enum": ["on", "off"] }
+          "schema": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
+          }
         }
       ]
     }

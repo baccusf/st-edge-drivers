@@ -1,19 +1,33 @@
--- Smartmi Air Circulator Fan 2 — SmartThings Edge driver (v1).
--- v1 scope: power (DP1) + fan speed 1..4 (DP3), standard capabilities only,
--- so it installs without any custom-capability setup. Protocol fixed to 3.3.
+-- Smartmi Air Circulator Fan 2 — SmartThings Edge driver.
+-- Protocol fixed to Tuya v3.3. State is driven by CONTROL responses (the fan
+-- pushes a cmd=8 status after each command); status queries are best-effort.
 local Driver = require "st.driver"
 local capabilities = require "st.capabilities"
 local log = require "log"
 local tuya = require "tuya33"
 local discovery = require "discovery"
 
-local fanMode = capabilities["platehouse25043.fanMode"]
+local NS = "platehouse25043."
+local fanMode  = capabilities[NS .. "fanMode"]
+local swingV   = capabilities[NS .. "swingVertical"]
+local swingH   = capabilities[NS .. "swingHorizontal"]
+local angleV   = capabilities[NS .. "swingVAngle"]
+local angleH   = capabilities[NS .. "swingHAngle"]
+local timerCap = capabilities[NS .. "fanTimer"]
+local childCap = capabilities[NS .. "childLock"]
+local beepCap  = capabilities[NS .. "beepSound"]
 
 local POLLING_TIMER = "polling_timer"
 local DEFAULT_POLL = 60
 
-local DPS = { POWER = "1", SPEED = "3", MODE = "2" }
+local DPS = {
+  POWER = "1", MODE = "2", SPEED = "3", SPEED_PCT = "107",
+  SWING_V = "4", SWING_H = "5", ANGLE_V = "6", ANGLE_H = "7",
+  TIMER = "22", CHILD_LOCK = "14", SOUND = "13",
+}
 local MODES = { nature = true, normal = true, temp = true }
+
+-- Config -------------------------------------------------------------------
 
 local function get_config(device)
   local ip = device.preferences.ipAddress
@@ -27,29 +41,45 @@ local function get_config(device)
   return { ip = ip, device_id = device_id, key = key }
 end
 
-local function clamp_speed(v)
+-- Helpers ------------------------------------------------------------------
+
+local function clamp100(v)
   v = math.floor(tonumber(v) or 0)
   if v < 0 then v = 0 end
-  if v > 4 then v = 4 end
+  if v > 100 then v = 100 end
   return v
 end
 
+local function onoff(b) return b and "on" or "off" end
+
+local function safe_emit(device, event)
+  pcall(function() device:emit_event(event) end)
+end
+
+-- Map a decoded dps table to capability events. Tolerant of missing/unknown
+-- values (unexpected enum values are swallowed by safe_emit).
 local function emit_status(device, dps)
   if type(dps) ~= "table" then return end
   if dps[DPS.POWER] ~= nil then
-    device:emit_event(dps[DPS.POWER]
-      and capabilities.switch.switch.on()
-      or capabilities.switch.switch.off())
+    safe_emit(device, dps[DPS.POWER]
+      and capabilities.switch.switch.on() or capabilities.switch.switch.off())
   end
-  if dps[DPS.SPEED] ~= nil then
-    device:emit_event(capabilities.fanSpeed.fanSpeed(clamp_speed(dps[DPS.SPEED])))
+  if dps[DPS.SPEED_PCT] ~= nil then
+    safe_emit(device, capabilities.fanSpeedPercent.percent({ value = clamp100(dps[DPS.SPEED_PCT]), unit = "%" }))
   end
   if dps[DPS.MODE] ~= nil and MODES[dps[DPS.MODE]] then
-    device:emit_event(fanMode.fanMode({ value = dps[DPS.MODE] }))
+    safe_emit(device, fanMode.fanMode({ value = dps[DPS.MODE] }))
   end
+  if dps[DPS.SWING_V] ~= nil then safe_emit(device, swingV.swingVertical({ value = onoff(dps[DPS.SWING_V]) })) end
+  if dps[DPS.SWING_H] ~= nil then safe_emit(device, swingH.swingHorizontal({ value = onoff(dps[DPS.SWING_H]) })) end
+  if dps[DPS.ANGLE_V] ~= nil then safe_emit(device, angleV.swingVAngle({ value = tostring(dps[DPS.ANGLE_V]) })) end
+  if dps[DPS.ANGLE_H] ~= nil then safe_emit(device, angleH.swingHAngle({ value = tostring(dps[DPS.ANGLE_H]) })) end
+  if dps[DPS.TIMER] ~= nil then safe_emit(device, timerCap.fanTimer({ value = tostring(dps[DPS.TIMER]) })) end
+  if dps[DPS.CHILD_LOCK] ~= nil then safe_emit(device, childCap.childLock({ value = onoff(dps[DPS.CHILD_LOCK]) })) end
+  if dps[DPS.SOUND] ~= nil then safe_emit(device, beepCap.beepSound({ value = onoff(dps[DPS.SOUND]) })) end
 end
 
-local function poll(device, force)
+local function poll(device)
   local cfg, err = get_config(device)
   if not cfg then
     log.info("Smartmi fan preferences incomplete: " .. err)
@@ -57,9 +87,6 @@ local function poll(device, force)
   end
   local ok, resp = pcall(tuya.status, cfg)
   if not ok or type(resp) ~= "table" or type(resp.dps) ~= "table" then
-    -- Our fan often does not answer status queries. Do NOT mark offline on a
-    -- failed read (that would lock the UI); state is driven by CONTROL
-    -- responses instead. Just log for diagnostics.
     log.info("Smartmi fan status read empty/failed: " .. tostring(resp))
     return false
   end
@@ -68,6 +95,7 @@ local function poll(device, force)
   return true
 end
 
+-- Sends a DP set; on success uses the CONTROL response dps as authoritative.
 local function set_dps(device, values)
   local cfg, err = get_config(device)
   if not cfg then
@@ -84,7 +112,6 @@ local function set_dps(device, values)
     return false
   end
   device:online()
-  -- The CONTROL response usually carries the real dps — use it as truth.
   if type(resp) == "table" and type(resp.dps) == "table" then
     emit_status(device, resp.dps)
   end
@@ -95,41 +122,53 @@ end
 
 local function switch_on(_, device)
   if set_dps(device, { [DPS.POWER] = true }) then
-    device:emit_event(capabilities.switch.switch.on())
+    safe_emit(device, capabilities.switch.switch.on())
   end
 end
 
 local function switch_off(_, device)
   if set_dps(device, { [DPS.POWER] = false }) then
-    device:emit_event(capabilities.switch.switch.off())
+    safe_emit(device, capabilities.switch.switch.off())
   end
 end
 
-local function set_speed(_, device, command)
-  local sp = clamp_speed(command.args.speed)
-  if sp == 0 then
+local function set_percent(_, device, command)
+  local p = clamp100(command.args.percent)
+  if p == 0 then
     if set_dps(device, { [DPS.POWER] = false }) then
-      device:emit_event(capabilities.switch.switch.off())
-      device:emit_event(capabilities.fanSpeed.fanSpeed(0))
+      safe_emit(device, capabilities.switch.switch.off())
+      safe_emit(device, capabilities.fanSpeedPercent.percent({ value = 0, unit = "%" }))
     end
   else
-    if set_dps(device, { [DPS.POWER] = true, [DPS.SPEED] = sp }) then
-      device:emit_event(capabilities.switch.switch.on())
-      device:emit_event(capabilities.fanSpeed.fanSpeed(sp))
+    if set_dps(device, { [DPS.POWER] = true, [DPS.SPEED_PCT] = p }) then
+      safe_emit(device, capabilities.switch.switch.on())
+      safe_emit(device, capabilities.fanSpeedPercent.percent({ value = p, unit = "%" }))
     end
   end
 end
 
-local function set_mode(_, device, command)
-  local mode = command.args.fanMode
-  if not MODES[mode] then return end
-  if set_dps(device, { [DPS.MODE] = mode }) then
-    device:emit_event(fanMode.fanMode({ value = mode }))
+-- Generic setter for enum-string DPs (mode, angles, timer).
+local function str_setter(dp, cap, attr)
+  return function(_, device, command)
+    local v = command.args[attr]
+    if set_dps(device, { [dp] = v }) then
+      safe_emit(device, cap[attr]({ value = v }))
+    end
+  end
+end
+
+-- Generic setter for on/off DPs stored as booleans (swings, child lock, buzzer).
+local function onoff_setter(dp, cap, attr)
+  return function(_, device, command)
+    local v = command.args[attr]
+    if set_dps(device, { [dp] = (v == "on") }) then
+      safe_emit(device, cap[attr]({ value = v }))
+    end
   end
 end
 
 local function refresh(_, device)
-  pcall(poll, device, true)
+  pcall(poll, device)
 end
 
 -- Lifecycle -----------------------------------------------------------------
@@ -155,13 +194,13 @@ local function device_init(_, device)
   device:online() -- optimistic; commands work even if status queries don't
   if get_config(device) then
     start_polling(device)
-    pcall(poll, device, true)
+    pcall(poll, device)
   end
 end
 
 local function device_added(_, device)
   device:emit_event(capabilities.switch.switch.off())
-  device:emit_event(capabilities.fanSpeed.fanSpeed(0))
+  device:emit_event(capabilities.fanSpeedPercent.percent({ value = 0, unit = "%" }))
 end
 
 local function device_removed(_, device)
@@ -172,7 +211,7 @@ local function info_changed(_, device)
   stop_polling(device)
   if get_config(device) then
     start_polling(device)
-    pcall(poll, device, true)
+    pcall(poll, device)
   end
 end
 
@@ -189,11 +228,32 @@ local driver = Driver("smartmi-fan", {
       [capabilities.switch.commands.on.NAME] = switch_on,
       [capabilities.switch.commands.off.NAME] = switch_off,
     },
-    [capabilities.fanSpeed.ID] = {
-      [capabilities.fanSpeed.commands.setFanSpeed.NAME] = set_speed,
+    [capabilities.fanSpeedPercent.ID] = {
+      [capabilities.fanSpeedPercent.commands.setPercent.NAME] = set_percent,
     },
     [fanMode.ID] = {
-      [fanMode.commands.setFanMode.NAME] = set_mode,
+      [fanMode.commands.setFanMode.NAME] = str_setter(DPS.MODE, fanMode, "fanMode"),
+    },
+    [swingV.ID] = {
+      [swingV.commands.setSwingVertical.NAME] = onoff_setter(DPS.SWING_V, swingV, "swingVertical"),
+    },
+    [swingH.ID] = {
+      [swingH.commands.setSwingHorizontal.NAME] = onoff_setter(DPS.SWING_H, swingH, "swingHorizontal"),
+    },
+    [angleV.ID] = {
+      [angleV.commands.setSwingVAngle.NAME] = str_setter(DPS.ANGLE_V, angleV, "swingVAngle"),
+    },
+    [angleH.ID] = {
+      [angleH.commands.setSwingHAngle.NAME] = str_setter(DPS.ANGLE_H, angleH, "swingHAngle"),
+    },
+    [timerCap.ID] = {
+      [timerCap.commands.setFanTimer.NAME] = str_setter(DPS.TIMER, timerCap, "fanTimer"),
+    },
+    [childCap.ID] = {
+      [childCap.commands.setChildLock.NAME] = onoff_setter(DPS.CHILD_LOCK, childCap, "childLock"),
+    },
+    [beepCap.ID] = {
+      [beepCap.commands.setBeepSound.NAME] = onoff_setter(DPS.SOUND, beepCap, "beepSound"),
     },
     [capabilities.refresh.ID] = {
       [capabilities.refresh.commands.refresh.NAME] = refresh,

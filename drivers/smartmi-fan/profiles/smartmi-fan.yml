@@ -7,9 +7,23 @@ components:
     capabilities:
       - id: switch
         version: 1
-      - id: fanSpeed
+      - id: fanSpeedPercent
         version: 1
       - id: platehouse25043.fanMode
+        version: 1
+      - id: platehouse25043.swingVertical
+        version: 1
+      - id: platehouse25043.swingHorizontal
+        version: 1
+      - id: platehouse25043.swingVAngle
+        version: 1
+      - id: platehouse25043.swingHAngle
+        version: 1
+      - id: platehouse25043.fanTimer
+        version: 1
+      - id: platehouse25043.childLock
+        version: 1
+      - id: platehouse25043.beepSound
         version: 1
       - id: refresh
         version: 1

@@ -1,15 +1,23 @@
 {
-  "name": "swingVAngle",
-  "status": "proposed",
+  "id": "swingVAngle",
+  "name": "상하 각도",
   "attributes": {
     "swingVAngle": {
       "schema": {
         "type": "object",
-        "additionalProperties": false,
-        "required": ["value"],
         "properties": {
-          "value": { "type": "string", "enum": ["60", "90"] }
-        }
+          "value": {
+            "type": "string",
+            "enum": [
+              "60",
+              "90"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ]
       },
       "setter": "setSwingVAngle"
     }
@@ -19,9 +27,15 @@
       "name": "setSwingVAngle",
       "arguments": [
         {
-          "name": "value",
+          "name": "swingVAngle",
           "optional": false,
-          "schema": { "type": "string", "enum": ["60", "90"] }
+          "schema": {
+            "type": "string",
+            "enum": [
+              "60",
+              "90"
+            ]
+          }
         }
       ]
     }

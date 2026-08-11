@@ -1,15 +1,23 @@
 {
-  "name": "swingVertical",
-  "status": "proposed",
+  "id": "swingVertical",
+  "name": "상하 회전",
   "attributes": {
     "swingVertical": {
       "schema": {
         "type": "object",
-        "additionalProperties": false,
-        "required": ["value"],
         "properties": {
-          "value": { "type": "string", "enum": ["on", "off"] }
-        }
+          "value": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ]
       },
       "setter": "setSwingVertical"
     }
@@ -19,9 +27,15 @@
       "name": "setSwingVertical",
       "arguments": [
         {
-          "name": "value",
+          "name": "swingVertical",
           "optional": false,
-          "schema": { "type": "string", "enum": ["on", "off"] }
+          "schema": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
+          }
         }
       ]
     }

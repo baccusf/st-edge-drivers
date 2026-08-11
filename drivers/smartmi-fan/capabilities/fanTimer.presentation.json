@@ -1,0 +1,124 @@
+{
+  "dashboard": {
+    "states": [
+      {
+        "label": "{{fanTimer.value}}"
+      }
+    ],
+    "actions": [],
+    "panelItems": []
+  },
+  "detailView": [
+    {
+      "label": "타이머",
+      "displayType": "list",
+      "list": {
+        "command": {
+          "name": "setFanTimer",
+          "alternatives": [
+            {
+              "key": "cancel",
+              "value": "해제",
+              "type": "active"
+            },
+            {
+              "key": "1h",
+              "value": "1시간",
+              "type": "active"
+            },
+            {
+              "key": "2h",
+              "value": "2시간",
+              "type": "active"
+            },
+            {
+              "key": "3h",
+              "value": "3시간",
+              "type": "active"
+            },
+            {
+              "key": "4h",
+              "value": "4시간",
+              "type": "active"
+            },
+            {
+              "key": "5h",
+              "value": "5시간",
+              "type": "active"
+            },
+            {
+              "key": "6h",
+              "value": "6시간",
+              "type": "active"
+            },
+            {
+              "key": "7h",
+              "value": "7시간",
+              "type": "active"
+            },
+            {
+              "key": "8h",
+              "value": "8시간",
+              "type": "active"
+            }
+          ],
+          "argumentType": "string"
+        },
+        "state": {
+          "value": "fanTimer.value",
+          "alternatives": [
+            {
+              "key": "cancel",
+              "value": "해제",
+              "type": "active"
+            },
+            {
+              "key": "1h",
+              "value": "1시간",
+              "type": "active"
+            },
+            {
+              "key": "2h",
+              "value": "2시간",
+              "type": "active"
+            },
+            {
+              "key": "3h",
+              "value": "3시간",
+              "type": "active"
+            },
+            {
+              "key": "4h",
+              "value": "4시간",
+              "type": "active"
+            },
+            {
+              "key": "5h",
+              "value": "5시간",
+              "type": "active"
+            },
+            {
+              "key": "6h",
+              "value": "6시간",
+              "type": "active"
+            },
+            {
+              "key": "7h",
+              "value": "7시간",
+              "type": "active"
+            },
+            {
+              "key": "8h",
+              "value": "8시간",
+              "type": "active"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [],
+    "actions": []
+  }
+}

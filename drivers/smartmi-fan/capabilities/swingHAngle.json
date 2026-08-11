@@ -1,15 +1,24 @@
 {
-  "name": "swingHAngle",
-  "status": "proposed",
+  "id": "swingHAngle",
+  "name": "좌우 각도",
   "attributes": {
     "swingHAngle": {
       "schema": {
         "type": "object",
-        "additionalProperties": false,
-        "required": ["value"],
         "properties": {
-          "value": { "type": "string", "enum": ["60", "90", "120"] }
-        }
+          "value": {
+            "type": "string",
+            "enum": [
+              "60",
+              "90",
+              "120"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ]
       },
       "setter": "setSwingHAngle"
     }
@@ -19,9 +28,16 @@
       "name": "setSwingHAngle",
       "arguments": [
         {
-          "name": "value",
+          "name": "swingHAngle",
           "optional": false,
-          "schema": { "type": "string", "enum": ["60", "90", "120"] }
+          "schema": {
+            "type": "string",
+            "enum": [
+              "60",
+              "90",
+              "120"
+            ]
+          }
         }
       ]
     }

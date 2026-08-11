@@ -1,15 +1,23 @@
 {
-  "name": "swingHorizontal",
-  "status": "proposed",
+  "id": "swingHorizontal",
+  "name": "좌우 회전",
   "attributes": {
     "swingHorizontal": {
       "schema": {
         "type": "object",
-        "additionalProperties": false,
-        "required": ["value"],
         "properties": {
-          "value": { "type": "string", "enum": ["on", "off"] }
-        }
+          "value": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ]
       },
       "setter": "setSwingHorizontal"
     }
@@ -19,9 +27,15 @@
       "name": "setSwingHorizontal",
       "arguments": [
         {
-          "name": "value",
+          "name": "swingHorizontal",
           "optional": false,
-          "schema": { "type": "string", "enum": ["on", "off"] }
+          "schema": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ]
+          }
         }
       ]
     }

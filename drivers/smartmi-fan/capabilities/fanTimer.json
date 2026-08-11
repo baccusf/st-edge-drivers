@@ -1,0 +1,57 @@
+{
+  "id": "fanTimer",
+  "name": "타이머",
+  "attributes": {
+    "fanTimer": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "enum": [
+              "cancel",
+              "1h",
+              "2h",
+              "3h",
+              "4h",
+              "5h",
+              "6h",
+              "7h",
+              "8h"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ]
+      },
+      "setter": "setFanTimer"
+    }
+  },
+  "commands": {
+    "setFanTimer": {
+      "name": "setFanTimer",
+      "arguments": [
+        {
+          "name": "fanTimer",
+          "optional": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "cancel",
+              "1h",
+              "2h",
+              "3h",
+              "4h",
+              "5h",
+              "6h",
+              "7h",
+              "8h"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
