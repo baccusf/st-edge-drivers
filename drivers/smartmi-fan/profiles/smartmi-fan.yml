@@ -21,8 +21,6 @@ preferences:
     preferenceType: string
     definition:
       stringType: text
-      minLength: 7
-      maxLength: 15
       default: ""
   - name: deviceId
     title: "Tuya Device ID"
@@ -31,8 +29,6 @@ preferences:
     preferenceType: string
     definition:
       stringType: text
-      minLength: 20
-      maxLength: 22
       default: ""
   - name: localKey
     title: "Tuya Local Key (16 chars OR 32 hex)"
@@ -41,8 +37,6 @@ preferences:
     preferenceType: string
     definition:
       stringType: password
-      minLength: 16
-      maxLength: 32
       default: ""
   - name: pollingInterval
     title: "Polling Interval (seconds)"
