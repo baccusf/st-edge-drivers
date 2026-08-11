@@ -1,6 +1,6 @@
 {
   "id": "fanTimer",
-  "name": "타이머",
+  "name": "Timer",
   "attributes": {
     "fanTimer": {
       "schema": {

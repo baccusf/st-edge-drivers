@@ -1,6 +1,6 @@
 {
   "id": "childLock",
-  "name": "차일드 락",
+  "name": "Child Lock",
   "attributes": {
     "childLock": {
       "schema": {

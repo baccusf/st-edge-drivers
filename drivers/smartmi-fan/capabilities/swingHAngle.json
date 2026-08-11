@@ -1,6 +1,6 @@
 {
   "id": "swingHAngle",
-  "name": "좌우 각도",
+  "name": "Horizontal Angle",
   "attributes": {
     "swingHAngle": {
       "schema": {

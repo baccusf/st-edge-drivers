@@ -1,6 +1,6 @@
 {
   "id": "fanMode",
-  "name": "팬 모드",
+  "name": "Fan Mode",
   "attributes": {
     "fanMode": {
       "schema": {
@@ -8,11 +8,17 @@
         "properties": {
           "value": {
             "type": "string",
-            "enum": ["nature", "normal", "temp"]
+            "enum": [
+              "nature",
+              "normal",
+              "temp"
+            ]
           }
         },
         "additionalProperties": false,
-        "required": ["value"]
+        "required": [
+          "value"
+        ]
       },
       "setter": "setFanMode"
     }
@@ -26,7 +32,11 @@
           "optional": false,
           "schema": {
             "type": "string",
-            "enum": ["nature", "normal", "temp"]
+            "enum": [
+              "nature",
+              "normal",
+              "temp"
+            ]
           }
         }
       ]

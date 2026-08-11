@@ -1,6 +1,6 @@
 {
   "id": "swingVAngle",
-  "name": "상하 각도",
+  "name": "Vertical Angle",
   "attributes": {
     "swingVAngle": {
       "schema": {

@@ -1,6 +1,6 @@
 {
   "id": "swingHorizontal",
-  "name": "좌우 회전",
+  "name": "Horizontal Swing",
   "attributes": {
     "swingHorizontal": {
       "schema": {

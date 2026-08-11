@@ -1,6 +1,6 @@
 {
   "id": "swingVertical",
-  "name": "상하 회전",
+  "name": "Vertical Swing",
   "attributes": {
     "swingVertical": {
       "schema": {

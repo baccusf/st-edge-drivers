@@ -1,6 +1,6 @@
 {
   "id": "beepSound",
-  "name": "부저음",
+  "name": "Buzzer",
   "attributes": {
     "beepSound": {
       "schema": {
