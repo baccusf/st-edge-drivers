@@ -8,12 +8,11 @@
   },
   "detailView": [
     {
-      "label": "타이머 (0 = 끄기)",
+      "label": "타이머 (시간, 0 = 끄기)",
       "displayType": "slider",
       "slider": {
         "range": [0, 8],
         "step": 1,
-        "unit": "시간",
         "command": "setTimerHours",
         "value": "timerHours.value"
       }
