@@ -105,48 +105,40 @@ end
 
 -- Try candidate ciphertext slices (whole payload, retcode-stripped, and
 -- 3.3-header-stripped). Only block-aligned candidates are attempted; the first
--- that decrypts to JSON wins. This tolerates our fan's exact response framing.
+-- that decrypts to a real dps object wins. The ciphertext is prefixed by a
+-- retcode and/or a version header whose exact size varies by frame/firmware
+-- (our fan's cmd=8 push uses an 11-byte prefix, not the classic 4+15). Rather
+-- than encode a fixed layout, scan every block-aligned suffix, longest first,
+-- and accept the first that decrypts to a table containing a `dps` table.
+-- (Approach verified with Codex.)
 local function decode_payload(message, key)
   local payload = message and message.payload
   if not payload or #payload == 0 then return nil end
 
-  -- The ciphertext may be prefixed by a 4-byte retcode and/or a 15-byte "3.3"
-  -- version header, in either combination. Our fan's cmd=8 status push is
-  -- retcode + "3.3" header + ciphertext, so we must strip BOTH. Build all
-  -- block-aligned candidates and try each.
-  local seen, candidates = {}, {}
-  local function add(s)
-    if #s > 0 and (#s % 16) == 0 and not seen[s] then
-      seen[s] = true
-      candidates[#candidates + 1] = s
-    end
-  end
-  local bases = { payload }
-  if #payload >= 4 then bases[#bases + 1] = payload:sub(5) end -- drop retcode
-  for _, base in ipairs(bases) do
-    add(base)
-    if base:sub(1, #PROTOCOL_33_HEADER) == PROTOCOL_33_HEADER then
-      add(base:sub(#PROTOCOL_33_HEADER + 1)) -- drop "3.3" header too
-    end
-  end
-
-  for _, c in ipairs(candidates) do
-    local ok, plain = pcall(security.decrypt_bytes, c, key, AES_ECB)
-    if ok and plain then
-      local body = strip_json(plain)
-      if body then
-        local dok, decoded = pcall(json.decode, body)
-        if dok and decoded then
-          if not decoded.dps and decoded.data and decoded.data.dps then
-            decoded.dps = decoded.data.dps
+  for o = 0, #payload - 16 do
+    local ciphertext = payload:sub(o + 1)
+    if (#ciphertext % 16) == 0 then
+      local ok, plain = pcall(security.decrypt_bytes, ciphertext, key, AES_ECB)
+      if ok and plain then
+        local body = strip_json(plain)
+        if body then
+          local dok, decoded = pcall(json.decode, body)
+          if dok and type(decoded) == "table" then
+            if type(decoded.dps) ~= "table"
+                and type(decoded.data) == "table"
+                and type(decoded.data.dps) == "table" then
+              decoded.dps = decoded.data.dps
+            end
+            if type(decoded.dps) == "table" then
+              return decoded
+            end
           end
-          return decoded
         end
       end
     end
   end
 
-  log.warn(string.format("Smartmi decode: no JSON (cmd=%s len=%d head=%s)",
+  log.warn(string.format("Smartmi decode: no dps (cmd=%s len=%d head=%s)",
     tostring(message.cmd), #payload, to_hex(payload, 16)))
   return nil
 end
