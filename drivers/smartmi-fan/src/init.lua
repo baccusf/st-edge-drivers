@@ -200,9 +200,24 @@ local function device_init(_, device)
   end
 end
 
+-- Seed every attribute with a value so the app renders all controls (it hides
+-- custom capability controls until they have state — "device hasn't updated
+-- all state yet"). Real values arrive from CONTROL responses once configured.
+local function seed_defaults(device)
+  safe_emit(device, capabilities.switch.switch.off())
+  safe_emit(device, capabilities.fanSpeedPercent.percent({ value = 0, unit = "%" }))
+  safe_emit(device, fanMode.fanMode({ value = "normal" }))
+  safe_emit(device, swingV.swingVertical({ value = "off" }))
+  safe_emit(device, swingH.swingHorizontal({ value = "off" }))
+  safe_emit(device, angleV.swingVAngle({ value = "60" }))
+  safe_emit(device, angleH.swingHAngle({ value = "60" }))
+  safe_emit(device, timerCap.fanTimer({ value = "cancel" }))
+  safe_emit(device, childCap.childLock({ value = "off" }))
+  safe_emit(device, beepCap.beepSound({ value = "off" }))
+end
+
 local function device_added(_, device)
-  device:emit_event(capabilities.switch.switch.off())
-  device:emit_event(capabilities.fanSpeedPercent.percent({ value = 0, unit = "%" }))
+  seed_defaults(device)
 end
 
 local function device_removed(_, device)
