@@ -7,12 +7,15 @@ local log = require "log"
 local tuya = require "tuya33"
 local discovery = require "discovery"
 
+-- Oscillation (both swings) uses the STANDARD fanOscillationMode capability,
+-- which renders as the "바람 방향" segmented buttons (off/vertical/horizontal/all).
+local oscillation = capabilities.fanOscillationMode
+local OSC_MODES = { "off", "vertical", "horizontal", "all" }
+
 local NS = "platehouse25043."
 -- NOTE: capability id suffix = camelCase(name), which differs from the
 -- attribute/command names. Ids confirmed from `capabilities:create` output.
 local fanMode  = capabilities[NS .. "fanMode"]          -- attr fanMode
-local swingV   = capabilities[NS .. "verticalSwing"]    -- attr swingVertical
-local swingH   = capabilities[NS .. "horizontalSwing"]  -- attr swingHorizontal
 local angleV   = capabilities[NS .. "verticalAngle"]    -- attr swingVAngle
 local angleH   = capabilities[NS .. "horizontalAngle"]  -- attr swingHAngle
 local timerCap = capabilities[NS .. "timer"]            -- attr fanTimer
@@ -20,6 +23,8 @@ local childCap = capabilities[NS .. "childLock"]        -- attr childLock
 local beepCap  = capabilities[NS .. "buzzer"]           -- attr beepSound
 
 local POLLING_TIMER = "polling_timer"
+local LAST_SWING_V = "last_swing_v"
+local LAST_SWING_H = "last_swing_h"
 local DEFAULT_POLL = 60
 
 local DPS = {
@@ -54,6 +59,13 @@ end
 
 local function onoff(b) return b and "on" or "off" end
 
+local function osc_mode(v_on, h_on)
+  if v_on and h_on then return "all" end
+  if v_on then return "vertical" end
+  if h_on then return "horizontal" end
+  return "off"
+end
+
 local function safe_emit(device, event)
   local ok, err = pcall(function() device:emit_event(event) end)
   if not ok then
@@ -75,8 +87,13 @@ local function emit_status(device, dps)
   if dps[DPS.MODE] ~= nil and MODES[dps[DPS.MODE]] then
     safe_emit(device, fanMode.fanMode({ value = dps[DPS.MODE] }))
   end
-  if dps[DPS.SWING_V] ~= nil then safe_emit(device, swingV.swingVertical({ value = onoff(dps[DPS.SWING_V]) })) end
-  if dps[DPS.SWING_H] ~= nil then safe_emit(device, swingH.swingHorizontal({ value = onoff(dps[DPS.SWING_H]) })) end
+  if dps[DPS.SWING_V] ~= nil or dps[DPS.SWING_H] ~= nil then
+    if dps[DPS.SWING_V] ~= nil then device:set_field(LAST_SWING_V, dps[DPS.SWING_V] == true, { persist = true }) end
+    if dps[DPS.SWING_H] ~= nil then device:set_field(LAST_SWING_H, dps[DPS.SWING_H] == true, { persist = true }) end
+    local v_on = device:get_field(LAST_SWING_V) == true
+    local h_on = device:get_field(LAST_SWING_H) == true
+    safe_emit(device, oscillation.fanOscillationMode(osc_mode(v_on, h_on)))
+  end
   if dps[DPS.ANGLE_V] ~= nil then safe_emit(device, angleV.swingVAngle({ value = tostring(dps[DPS.ANGLE_V]) })) end
   if dps[DPS.ANGLE_H] ~= nil then safe_emit(device, angleH.swingHAngle({ value = tostring(dps[DPS.ANGLE_H]) })) end
   if dps[DPS.TIMER] ~= nil then safe_emit(device, timerCap.fanTimer({ value = tostring(dps[DPS.TIMER]) })) end
@@ -162,13 +179,25 @@ local function str_setter(dp, cap, attr)
   end
 end
 
--- Generic setter for on/off DPs stored as booleans (swings, child lock, buzzer).
+-- Generic setter for on/off DPs stored as booleans (child lock, buzzer).
 local function onoff_setter(dp, cap, attr)
   return function(_, device, command)
     local v = command.args[attr]
     if set_dps(device, { [dp] = (v == "on") }) then
       safe_emit(device, cap[attr]({ value = v }))
     end
+  end
+end
+
+-- Oscillation ("바람 방향") maps to the two swing DPs at once.
+local function set_oscillation(_, device, command)
+  local mode = command.args.fanOscillationMode
+  local v_on = (mode == "vertical" or mode == "all")
+  local h_on = (mode == "horizontal" or mode == "all")
+  if set_dps(device, { [DPS.SWING_V] = v_on, [DPS.SWING_H] = h_on }) then
+    device:set_field(LAST_SWING_V, v_on, { persist = true })
+    device:set_field(LAST_SWING_H, h_on, { persist = true })
+    safe_emit(device, oscillation.fanOscillationMode(mode))
   end
 end
 
@@ -211,8 +240,8 @@ local function seed_defaults(device)
   safe_emit(device, capabilities.switch.switch.off())
   safe_emit(device, capabilities.fanSpeedPercent.percent({ value = 0, unit = "%" }))
   safe_emit(device, fanMode.fanMode({ value = "normal" }))
-  safe_emit(device, swingV.swingVertical({ value = "off" }))
-  safe_emit(device, swingH.swingHorizontal({ value = "off" }))
+  safe_emit(device, oscillation.supportedFanOscillationModes(OSC_MODES))
+  safe_emit(device, oscillation.fanOscillationMode("off"))
   safe_emit(device, angleV.swingVAngle({ value = "60" }))
   safe_emit(device, angleH.swingHAngle({ value = "60" }))
   safe_emit(device, timerCap.fanTimer({ value = "cancel" }))
@@ -255,11 +284,8 @@ local driver = Driver("smartmi-fan", {
     [fanMode.ID] = {
       [fanMode.commands.setFanMode.NAME] = str_setter(DPS.MODE, fanMode, "fanMode"),
     },
-    [swingV.ID] = {
-      [swingV.commands.setSwingVertical.NAME] = onoff_setter(DPS.SWING_V, swingV, "swingVertical"),
-    },
-    [swingH.ID] = {
-      [swingH.commands.setSwingHorizontal.NAME] = onoff_setter(DPS.SWING_H, swingH, "swingHorizontal"),
+    [oscillation.ID] = {
+      [oscillation.commands.setFanOscillationMode.NAME] = set_oscillation,
     },
     [angleV.ID] = {
       [angleV.commands.setSwingVAngle.NAME] = str_setter(DPS.ANGLE_V, angleV, "swingVAngle"),

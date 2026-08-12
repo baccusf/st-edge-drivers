@@ -9,11 +9,9 @@ components:
         version: 1
       - id: fanSpeedPercent
         version: 1
+      - id: fanOscillationMode
+        version: 1
       - id: platehouse25043.fanMode
-        version: 1
-      - id: platehouse25043.verticalSwing
-        version: 1
-      - id: platehouse25043.horizontalSwing
         version: 1
       - id: platehouse25043.verticalAngle
         version: 1

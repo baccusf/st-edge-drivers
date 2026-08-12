@@ -18,12 +18,12 @@
           "alternatives": [
             {
               "key": "60",
-              "value": "60°",
+              "value": "60도",
               "type": "active"
             },
             {
               "key": "90",
-              "value": "90°",
+              "value": "90도",
               "type": "active"
             }
           ],
@@ -34,12 +34,12 @@
           "alternatives": [
             {
               "key": "60",
-              "value": "60°",
+              "value": "60도",
               "type": "active"
             },
             {
               "key": "90",
-              "value": "90°",
+              "value": "90도",
               "type": "active"
             }
           ]
