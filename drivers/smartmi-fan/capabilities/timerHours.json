@@ -1,0 +1,29 @@
+{
+  "id": "timerHours",
+  "name": "Timer Hours",
+  "attributes": {
+    "timerHours": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": { "type": "integer", "minimum": 0, "maximum": 8 }
+        },
+        "additionalProperties": false,
+        "required": ["value"]
+      },
+      "setter": "setTimerHours"
+    }
+  },
+  "commands": {
+    "setTimerHours": {
+      "name": "setTimerHours",
+      "arguments": [
+        {
+          "name": "timerHours",
+          "optional": false,
+          "schema": { "type": "integer", "minimum": 0, "maximum": 8 }
+        }
+      ]
+    }
+  }
+}

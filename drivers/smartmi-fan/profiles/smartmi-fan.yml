@@ -17,7 +17,7 @@ components:
         version: 1
       - id: platehouse25043.horizontalAngle
         version: 1
-      - id: platehouse25043.timer
+      - id: platehouse25043.timerHours
         version: 1
       - id: platehouse25043.childLock
         version: 1

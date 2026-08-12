@@ -18,7 +18,7 @@ local NS = "platehouse25043."
 local fanMode  = capabilities[NS .. "fanMode"]          -- attr fanMode
 local angleV   = capabilities[NS .. "verticalAngle"]    -- attr swingVAngle
 local angleH   = capabilities[NS .. "horizontalAngle"]  -- attr swingHAngle
-local timerCap = capabilities[NS .. "timer"]            -- attr fanTimer
+local timerCap = capabilities[NS .. "timerHours"]       -- attr timerHours (slider 0-8)
 local childCap = capabilities[NS .. "childLock"]        -- attr childLock
 local beepCap  = capabilities[NS .. "buzzer"]           -- attr beepSound
 
@@ -66,6 +66,20 @@ local function osc_mode(v_on, h_on)
   return "off"
 end
 
+-- Timer DP22 ("cancel"/"1h".."8h") <-> integer hours 0..8.
+local function hours_to_dp(n)
+  n = math.floor(tonumber(n) or 0)
+  if n <= 0 then return "cancel" end
+  if n > 8 then n = 8 end
+  return tostring(n) .. "h"
+end
+
+local function dp_to_hours(s)
+  if s == nil or s == "cancel" then return 0 end
+  local n = tostring(s):match("^(%d+)h?$")
+  return tonumber(n) or 0
+end
+
 local function safe_emit(device, event)
   local ok, err = pcall(function() device:emit_event(event) end)
   if not ok then
@@ -96,7 +110,7 @@ local function emit_status(device, dps)
   end
   if dps[DPS.ANGLE_V] ~= nil then safe_emit(device, angleV.swingVAngle({ value = tostring(dps[DPS.ANGLE_V]) })) end
   if dps[DPS.ANGLE_H] ~= nil then safe_emit(device, angleH.swingHAngle({ value = tostring(dps[DPS.ANGLE_H]) })) end
-  if dps[DPS.TIMER] ~= nil then safe_emit(device, timerCap.fanTimer({ value = tostring(dps[DPS.TIMER]) })) end
+  if dps[DPS.TIMER] ~= nil then safe_emit(device, timerCap.timerHours({ value = dp_to_hours(dps[DPS.TIMER]) })) end
   if dps[DPS.CHILD_LOCK] ~= nil then safe_emit(device, childCap.childLock({ value = onoff(dps[DPS.CHILD_LOCK]) })) end
   if dps[DPS.SOUND] ~= nil then safe_emit(device, beepCap.beepSound({ value = onoff(dps[DPS.SOUND]) })) end
 end
@@ -201,6 +215,15 @@ local function set_oscillation(_, device, command)
   end
 end
 
+-- Timer slider (hours 0-8) → DP22 enum string.
+local function set_timer(_, device, command)
+  local n = math.floor(tonumber(command.args.timerHours) or 0)
+  if n < 0 then n = 0 elseif n > 8 then n = 8 end
+  if set_dps(device, { [DPS.TIMER] = hours_to_dp(n) }) then
+    safe_emit(device, timerCap.timerHours({ value = n }))
+  end
+end
+
 local function refresh(_, device)
   pcall(poll, device)
 end
@@ -244,7 +267,7 @@ local function seed_defaults(device)
   safe_emit(device, oscillation.fanOscillationMode("off"))
   safe_emit(device, angleV.swingVAngle({ value = "60" }))
   safe_emit(device, angleH.swingHAngle({ value = "60" }))
-  safe_emit(device, timerCap.fanTimer({ value = "cancel" }))
+  safe_emit(device, timerCap.timerHours({ value = 0 }))
   safe_emit(device, childCap.childLock({ value = "off" }))
   safe_emit(device, beepCap.beepSound({ value = "off" }))
 end
@@ -294,7 +317,7 @@ local driver = Driver("smartmi-fan", {
       [angleH.commands.setSwingHAngle.NAME] = str_setter(DPS.ANGLE_H, angleH, "swingHAngle"),
     },
     [timerCap.ID] = {
-      [timerCap.commands.setFanTimer.NAME] = str_setter(DPS.TIMER, timerCap, "fanTimer"),
+      [timerCap.commands.setTimerHours.NAME] = set_timer,
     },
     [childCap.ID] = {
       [childCap.commands.setChildLock.NAME] = onoff_setter(DPS.CHILD_LOCK, childCap, "childLock"),
