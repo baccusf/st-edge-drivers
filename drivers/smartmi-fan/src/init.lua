@@ -55,7 +55,10 @@ end
 local function onoff(b) return b and "on" or "off" end
 
 local function safe_emit(device, event)
-  pcall(function() device:emit_event(event) end)
+  local ok, err = pcall(function() device:emit_event(event) end)
+  if not ok then
+    log.warn("Smartmi emit failed: " .. tostring(err))
+  end
 end
 
 -- Map a decoded dps table to capability events. Tolerant of missing/unknown
@@ -204,6 +207,7 @@ end
 -- custom capability controls until they have state — "device hasn't updated
 -- all state yet"). Real values arrive from CONTROL responses once configured.
 local function seed_defaults(device)
+  log.info("Smartmi seed_defaults: emitting initial state for all capabilities")
   safe_emit(device, capabilities.switch.switch.off())
   safe_emit(device, capabilities.fanSpeedPercent.percent({ value = 0, unit = "%" }))
   safe_emit(device, fanMode.fanMode({ value = "normal" }))
