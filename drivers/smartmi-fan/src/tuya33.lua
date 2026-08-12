@@ -159,13 +159,18 @@ end
 -- Never throws on receive/decode. Throws only on connect/send failure.
 -- Returns (send_ok, decoded_or_nil).
 local function request(cfg, cmd, plaintext)
-  local sock = assert(socket.tcp())
+  local sock, terr = socket.tcp()
+  if not sock then error("tcp() failed: " .. tostring(terr)) end
   sock:settimeout(TIMEOUT)
+  log.info(string.format("Smartmi request: connect %s:%d cmd=0x%02X", cfg.ip, PORT, cmd))
   local ok, err = sock:connect(cfg.ip, PORT)
   if not ok then sock:close() error("TCP connect failed: " .. tostring(err)) end
 
-  local send_ok = pcall(function()
-    assert(sock:send(encode_command(1, cmd, plaintext, cfg.key)))
+  -- Preserve the real encode/send error instead of collapsing it (Codex note).
+  local send_ok, send_err = pcall(function()
+    local frame = encode_command(1, cmd, plaintext, cfg.key)
+    assert(sock:send(frame))
+    log.info(string.format("Smartmi request: sent cmd=0x%02X (%d bytes)", cmd, #frame))
   end)
 
   local decoded = nil
@@ -181,7 +186,7 @@ local function request(cfg, cmd, plaintext)
   end
 
   sock:close()
-  if not send_ok then error("send failed") end
+  if not send_ok then error("send failed: " .. tostring(send_err)) end
   return true, decoded
 end
 
