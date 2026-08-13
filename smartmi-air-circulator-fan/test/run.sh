@@ -4,7 +4,7 @@
 # The SmartThings Edge runtime (Lua 5.3) provides bit32 natively, so the shim
 # is on LUA_PATH here only, never packaged with the driver.
 set -e
-cd "$(dirname "$0")/.."   # driver root (drivers/smartmi-fan)
+cd "$(dirname "$0")/.."   # driver root (= repo root)
 
 # require "lockbox"           -> src/lockbox/init.lua   (via src/?/init.lua)
 # require "lockbox.cipher..." -> src/lockbox/cipher/... (via src/?.lua)

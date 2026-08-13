@@ -1,0 +1,35 @@
+{
+  "id": "windDirection",
+  "name": "Wind Direction",
+  "attributes": {
+    "windDirection": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "enum": ["all", "vertical", "horizontal", "off"]
+          }
+        },
+        "additionalProperties": false,
+        "required": ["value"]
+      },
+      "setter": "setWindDirection"
+    }
+  },
+  "commands": {
+    "setWindDirection": {
+      "name": "setWindDirection",
+      "arguments": [
+        {
+          "name": "windDirection",
+          "optional": false,
+          "schema": {
+            "type": "string",
+            "enum": ["all", "vertical", "horizontal", "off"]
+          }
+        }
+      ]
+    }
+  }
+}

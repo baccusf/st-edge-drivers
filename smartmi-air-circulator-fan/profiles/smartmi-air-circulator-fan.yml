@@ -1,7 +1,7 @@
 # Smartmi Air Circulator Fan 2 — profile (v1).
 # v1 uses only STANDARD capabilities so the driver installs with no custom
 # capability setup. Custom capabilities (mode/swing/angle/timer/etc.) come in v2.
-name: smartmi-fan
+name: smartmi-air-circulator-fan
 components:
   - id: main
     capabilities:
@@ -17,8 +17,6 @@ components:
         version: 1
       - id: platehouse25043.horizontalAngle
         version: 1
-      - id: platehouse25043.timerHours
-        version: 1
       - id: platehouse25043.childLock
         version: 1
       - id: platehouse25043.buzzer
@@ -30,15 +28,24 @@ components:
 preferences:
   - name: ipAddress
     title: "Device IP Address"
-    description: "The fan's LAN IP (reserve it in your router, e.g. 192.168.1.43)."
+    description: "The fan's LAN IP (reserve it in your router, e.g. 192.168.1.10)."
     required: true
     preferenceType: string
     definition:
       stringType: text
       default: ""
+  - name: protocolVersion
+    title: "Tuya Protocol Version"
+    description: "Fixed at 3.3 for this device."
+    required: true
+    preferenceType: enumeration
+    definition:
+      options:
+        v33: "3.3"
+      default: v33
   - name: deviceId
     title: "Tuya Device ID"
-    description: "e.g. ebd8e7f3313e21bd8casdj"
+    description: "e.g. bf1a2b3c4d5e6f7a8b9c0d"
     required: true
     preferenceType: string
     definition:

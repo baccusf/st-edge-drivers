@@ -1,0 +1,22 @@
+{
+  "tag": "ko",
+  "label": "수평 회전 각도",
+  "attributes": {
+    "swingHAngle": {
+      "label": "수평 회전 각도",
+      "i18n": {
+        "value": {
+          "60": { "label": "60도" },
+          "90": { "label": "90도" },
+          "120": { "label": "120도" }
+        }
+      }
+    }
+  },
+  "commands": {
+    "setSwingHAngle": {
+      "label": "수평 회전 각도 설정",
+      "arguments": { "swingHAngle": { "label": "각도" } }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "tag": "ko",
+  "label": "차일드 락",
+  "attributes": {
+    "childLock": {
+      "label": "차일드 락",
+      "i18n": {
+        "value": {
+          "on": { "label": "켜짐" },
+          "off": { "label": "꺼짐" }
+        }
+      }
+    }
+  },
+  "commands": {
+    "setChildLock": {
+      "label": "차일드 락 설정",
+      "arguments": { "childLock": { "label": "상태" } }
+    }
+  }
+}

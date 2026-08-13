@@ -1,0 +1,25 @@
+{
+  "tag": "ko",
+  "label": "바람 방향",
+  "attributes": {
+    "windDirection": {
+      "label": "바람 방향",
+      "i18n": {
+        "value": {
+          "all": { "label": "모든 방향" },
+          "vertical": { "label": "수직" },
+          "horizontal": { "label": "수평" },
+          "off": { "label": "사용 안 함" }
+        }
+      }
+    }
+  },
+  "commands": {
+    "setWindDirection": {
+      "label": "바람 방향 설정",
+      "arguments": {
+        "windDirection": { "label": "방향" }
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "tag": "ko",
+  "label": "수직 회전 각도",
+  "attributes": {
+    "swingVAngle": {
+      "label": "수직 회전 각도",
+      "i18n": {
+        "value": {
+          "60": { "label": "60도" },
+          "90": { "label": "90도" }
+        }
+      }
+    }
+  },
+  "commands": {
+    "setSwingVAngle": {
+      "label": "수직 회전 각도 설정",
+      "arguments": { "swingVAngle": { "label": "각도" } }
+    }
+  }
+}

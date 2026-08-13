@@ -167,12 +167,16 @@ local function request(cfg, cmd, plaintext)
 
   local decoded = nil
   if send_ok then
-    for _ = 1, 3 do
+    -- This fan replies to a CONTROL with a bare ACK (cmd=7, len=4), then pushes
+    -- the real state as a separate cmd=8 frame a beat later. Shorten the wait and
+    -- drain several frames so that cmd=8 push is captured (not just the ACK).
+    sock:settimeout(2)
+    for _ = 1, 5 do
       local rok, msg = pcall(receive_message, sock)
       if not rok then break end
       if msg.payload and #msg.payload > 0 then
-        decoded = decode_payload(msg, cfg.key)
-        if decoded then break end
+        local d = decode_payload(msg, cfg.key)
+        if d then decoded = d break end
       end
     end
   end

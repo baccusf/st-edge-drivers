@@ -1,0 +1,47 @@
+{
+  "dashboard": {
+    "states": [
+      {
+        "label": "{{windDirection.value}}",
+        "alternatives": [
+          { "key": "all", "value": "모든 방향", "type": "active" },
+          { "key": "vertical", "value": "수직", "type": "active" },
+          { "key": "horizontal", "value": "수평", "type": "active" },
+          { "key": "off", "value": "사용 안 함", "type": "inactive" }
+        ]
+      }
+    ],
+    "actions": []
+  },
+  "detailView": [
+    {
+      "label": "바람 방향",
+      "displayType": "list",
+      "list": {
+        "command": {
+          "name": "setWindDirection",
+          "alternatives": [
+            { "key": "all", "value": "모든 방향", "type": "active" },
+            { "key": "vertical", "value": "수직", "type": "active" },
+            { "key": "horizontal", "value": "수평", "type": "active" },
+            { "key": "off", "value": "사용 안 함", "type": "active" }
+          ],
+          "argumentType": "string"
+        },
+        "state": {
+          "value": "windDirection.value",
+          "alternatives": [
+            { "key": "all", "value": "모든 방향", "type": "active" },
+            { "key": "vertical", "value": "수직", "type": "active" },
+            { "key": "horizontal", "value": "수평", "type": "active" },
+            { "key": "off", "value": "사용 안 함", "type": "inactive" }
+          ]
+        }
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [],
+    "actions": []
+  }
+}

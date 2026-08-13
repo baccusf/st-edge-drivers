@@ -1,5 +1,5 @@
 -- Datapoint (DP) map for the Smartmi Air Circulator Fan 2 and value conversions.
--- Confirmed empirically in Phase 1 (see phase1-python/DP_MAP.md), protocol v3.3.
+-- Confirmed empirically via tinytuya DP monitoring (see README), protocol v3.3.
 local M = {}
 
 -- DP numbers by logical function.

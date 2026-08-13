@@ -7,10 +7,13 @@ local log = require "log"
 local tuya = require "tuya33"
 local discovery = require "discovery"
 
--- Oscillation (both swings) uses the STANDARD fanOscillationMode capability,
--- which renders as the "바람 방향" segmented buttons (off/vertical/horizontal/all).
+-- Oscillation ("바람 방향") uses the STANDARD fanOscillationMode capability,
+-- which renders as inline BUTTONS (custom capabilities render as dropdowns) and
+-- auto-localizes to Korean. Its presentation filters the buttons by the
+-- supportedFanOscillationModes attribute (command.supportedValues binding), so
+-- emitting only 4 supported values yields exactly 4 buttons.
 local oscillation = capabilities.fanOscillationMode
-local OSC_MODES = { "off", "vertical", "horizontal", "all" }
+local OSC_MODES = { "all", "vertical", "horizontal", "off" }
 
 local NS = "platehouse25043."
 -- NOTE: capability id suffix = camelCase(name), which differs from the
@@ -18,19 +21,22 @@ local NS = "platehouse25043."
 local fanMode  = capabilities[NS .. "fanMode"]          -- attr fanMode
 local angleV   = capabilities[NS .. "verticalAngle"]    -- attr swingVAngle
 local angleH   = capabilities[NS .. "horizontalAngle"]  -- attr swingHAngle
-local timerCap = capabilities[NS .. "timerHours"]       -- attr timerHours (slider 0-8)
+-- NOTE: no custom timer capability — SmartThings' built-in switch scheduler
+-- ("예: 1시간 후에 켜기/끄기") already provides timer control.
 local childCap = capabilities[NS .. "childLock"]        -- attr childLock
 local beepCap  = capabilities[NS .. "buzzer"]           -- attr beepSound
 
 local POLLING_TIMER = "polling_timer"
 local LAST_SWING_V = "last_swing_v"
 local LAST_SWING_H = "last_swing_h"
+local LAST_PERCENT = "last_percent"   -- last non-zero speed, restored on power-on
+local DEFAULT_PCT_ON = 100            -- shown speed at power-on when none is known
 local DEFAULT_POLL = 60
 
 local DPS = {
   POWER = "1", MODE = "2", SPEED = "3", SPEED_PCT = "107",
   SWING_V = "4", SWING_H = "5", ANGLE_V = "6", ANGLE_H = "7",
-  TIMER = "22", CHILD_LOCK = "14", SOUND = "13",
+  CHILD_LOCK = "14", SOUND = "13",
 }
 local MODES = { nature = true, normal = true, temp = true }
 
@@ -66,20 +72,6 @@ local function osc_mode(v_on, h_on)
   return "off"
 end
 
--- Timer DP22 ("cancel"/"1h".."8h") <-> integer hours 0..8.
-local function hours_to_dp(n)
-  n = math.floor(tonumber(n) or 0)
-  if n <= 0 then return "cancel" end
-  if n > 8 then n = 8 end
-  return tostring(n) .. "h"
-end
-
-local function dp_to_hours(s)
-  if s == nil or s == "cancel" then return 0 end
-  local n = tostring(s):match("^(%d+)h?$")
-  return tonumber(n) or 0
-end
-
 local function safe_emit(device, event)
   local ok, err = pcall(function() device:emit_event(event) end)
   if not ok then
@@ -96,7 +88,9 @@ local function emit_status(device, dps)
       and capabilities.switch.switch.on() or capabilities.switch.switch.off())
   end
   if dps[DPS.SPEED_PCT] ~= nil then
-    safe_emit(device, capabilities.fanSpeedPercent.percent({ value = clamp100(dps[DPS.SPEED_PCT]), unit = "%" }))
+    local p = clamp100(dps[DPS.SPEED_PCT])
+    if p > 0 then device:set_field(LAST_PERCENT, p, { persist = true }) end
+    safe_emit(device, capabilities.fanSpeedPercent.percent({ value = p, unit = "%" }))
   end
   if dps[DPS.MODE] ~= nil and MODES[dps[DPS.MODE]] then
     safe_emit(device, fanMode.fanMode({ value = dps[DPS.MODE] }))
@@ -110,7 +104,6 @@ local function emit_status(device, dps)
   end
   if dps[DPS.ANGLE_V] ~= nil then safe_emit(device, angleV.swingVAngle({ value = tostring(dps[DPS.ANGLE_V]) })) end
   if dps[DPS.ANGLE_H] ~= nil then safe_emit(device, angleH.swingHAngle({ value = tostring(dps[DPS.ANGLE_H]) })) end
-  if dps[DPS.TIMER] ~= nil then safe_emit(device, timerCap.timerHours({ value = dp_to_hours(dps[DPS.TIMER]) })) end
   if dps[DPS.CHILD_LOCK] ~= nil then safe_emit(device, childCap.childLock({ value = onoff(dps[DPS.CHILD_LOCK]) })) end
   if dps[DPS.SOUND] ~= nil then safe_emit(device, beepCap.beepSound({ value = onoff(dps[DPS.SOUND]) })) end
 end
@@ -159,6 +152,12 @@ end
 local function switch_on(_, device)
   if set_dps(device, { [DPS.POWER] = true }) then
     safe_emit(device, capabilities.switch.switch.on())
+    -- The power-on push only carries DP1 (no speed), and this fan rejects status
+    -- queries, so restore the last known speed for display (the fan itself
+    -- physically resumes that same speed).
+    local last = tonumber(device:get_field(LAST_PERCENT))
+    if not last or last <= 0 then last = DEFAULT_PCT_ON end
+    safe_emit(device, capabilities.fanSpeedPercent.percent({ value = last, unit = "%" }))
   end
 end
 
@@ -177,6 +176,7 @@ local function set_percent(_, device, command)
     end
   else
     if set_dps(device, { [DPS.POWER] = true, [DPS.SPEED_PCT] = p }) then
+      device:set_field(LAST_PERCENT, p, { persist = true })
       safe_emit(device, capabilities.switch.switch.on())
       safe_emit(device, capabilities.fanSpeedPercent.percent({ value = p, unit = "%" }))
     end
@@ -215,15 +215,6 @@ local function set_oscillation(_, device, command)
   end
 end
 
--- Timer slider (hours 0-8) → DP22 enum string.
-local function set_timer(_, device, command)
-  local n = math.floor(tonumber(command.args.timerHours) or 0)
-  if n < 0 then n = 0 elseif n > 8 then n = 8 end
-  if set_dps(device, { [DPS.TIMER] = hours_to_dp(n) }) then
-    safe_emit(device, timerCap.timerHours({ value = n }))
-  end
-end
-
 local function refresh(_, device)
   pcall(poll, device)
 end
@@ -235,7 +226,7 @@ local function start_polling(device)
   interval = math.max(10, math.min(3600, interval))
   local timer = device.thread:call_on_schedule(interval, function()
     pcall(poll, device)
-  end, "smartmi-fan polling")
+  end, "smartmi-air-circulator-fan polling")
   device:set_field(POLLING_TIMER, timer)
 end
 
@@ -249,6 +240,9 @@ end
 
 local function device_init(_, device)
   device:online() -- optimistic; commands work even if status queries don't
+  -- Always (re)declare the 4 supported oscillation modes so the presentation
+  -- filters the "바람 방향" buttons to exactly these, even after an app restart.
+  safe_emit(device, oscillation.supportedFanOscillationModes(OSC_MODES))
   if get_config(device) then
     start_polling(device)
     pcall(poll, device)
@@ -267,7 +261,6 @@ local function seed_defaults(device)
   safe_emit(device, oscillation.fanOscillationMode("off"))
   safe_emit(device, angleV.swingVAngle({ value = "60" }))
   safe_emit(device, angleH.swingHAngle({ value = "60" }))
-  safe_emit(device, timerCap.timerHours({ value = 0 }))
   safe_emit(device, childCap.childLock({ value = "off" }))
   safe_emit(device, beepCap.beepSound({ value = "off" }))
 end
@@ -288,7 +281,7 @@ local function info_changed(_, device)
   end
 end
 
-local driver = Driver("smartmi-fan", {
+local driver = Driver("smartmi-air-circulator-fan", {
   discovery = discovery.handle_discovery,
   lifecycle_handlers = {
     added = device_added,
@@ -315,9 +308,6 @@ local driver = Driver("smartmi-fan", {
     },
     [angleH.ID] = {
       [angleH.commands.setSwingHAngle.NAME] = str_setter(DPS.ANGLE_H, angleH, "swingHAngle"),
-    },
-    [timerCap.ID] = {
-      [timerCap.commands.setTimerHours.NAME] = set_timer,
     },
     [childCap.ID] = {
       [childCap.commands.setChildLock.NAME] = onoff_setter(DPS.CHILD_LOCK, childCap, "childLock"),
