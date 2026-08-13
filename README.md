@@ -54,8 +54,9 @@ setup, no Tuya/Smartmi cloud is involved.
 1. **Get your `deviceId` / `localKey` / IP.**
    Use **[tuyawizard](https://github.com/3735943886/tuyawizard)** to extract them from your
    Tuya account. (These credentials are tied to your device — keep them private.)
-2. **Install the driver** onto your hub (SmartThings driver channel invite, or the
-   `smartthings edge:drivers` CLI).
+2. **Enroll your hub and install the driver** via the channel invite:
+   **https://bestow-regional.api.smartthings.com/invite/WnlLkyKB7e2K**
+   Accept it, enroll your hub, then install "Smartmi Air Circulator Fan" onto the hub.
 3. **Add the device**, open its **Settings**, and enter the IP, `deviceId`, and `localKey`.
    Optionally adjust the polling interval (default 60s). The **Tuya Protocol Version** setting
    is **fixed at `3.3`** for this device.
@@ -138,8 +139,9 @@ Tuya/스마트미 클라우드가 전혀 관여하지 않습니다.
 1. **`deviceId` / `localKey` / IP 확보.**
    **[tuyawizard](https://github.com/3735943886/tuyawizard)** 로 Tuya 계정에서 추출합니다.
    (이 자격정보는 기기와 연결된 개인정보이니 외부에 노출하지 마세요.)
-2. **드라이버 설치** — 허브에 설치합니다 (SmartThings 드라이버 채널 초대 또는
-   `smartthings edge:drivers` CLI).
+2. **채널 등록 + 드라이버 설치** — 채널 초대 링크로 진행합니다:
+   **https://bestow-regional.api.smartthings.com/invite/WnlLkyKB7e2K**
+   수락 → 허브 등록 → 허브에 "Smartmi Air Circulator Fan" 설치.
 3. **기기 추가** 후 **설정(Settings)**에서 IP, `deviceId`, `localKey`를 입력합니다.
    폴링 주기는 선택 사항(기본 60초). **Tuya 프로토콜 버전** 설정은 이 기기에서
    **`3.3`으로 고정**되어 있습니다.
