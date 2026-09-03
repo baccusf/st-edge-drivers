@@ -1,27 +1,50 @@
--- Tuya v3.3 local client for the Smartmi fan.
--- Socket + framing based on the proven WoongTs/tuya-fan-1570C implementation
--- (Edge-native st.security AES-128-ECB). Robustness additions:
---   * localKey accepted as raw 16 bytes OR 32 hex chars (keyboard-safe entry)
---   * response decode auto-detects the ciphertext offset (retcode / 3.3 header)
---     by trying block-aligned candidates and keeping the one that yields JSON
---   * decode never throws; SET is fire-and-poll (success once the frame is sent)
+-- Tuya v3.3 local client for the Smartmi fan — persistent connection.
+--
+-- One TCP connection is held open for the device's lifetime instead of being
+-- opened per request. This matters because this fan pushes its authoritative
+-- state as an unsolicited cmd=8 STATUS frame whenever it changes — including
+-- changes made by the physical remote or the Smart Life app, not just by our
+-- own commands. A short-lived, per-request socket is only ever open around a
+-- request WE initiated, so it never observes those externally-triggered
+-- pushes; only a connection that stays open and is continuously read can.
+--
+-- A single background reader coroutine (cosock.spawn) owns the socket and is
+-- the only reader of it; framing.lua turns its incremental byte stream into
+-- discrete frames (buffered, resyncing past corruption) and router.lua
+-- dispatches each one: STATUS frames always go to on_push (the driver's
+-- emit_status), everything else resolves a matching pending request by
+-- seqno. Sends (CONTROL / DP_QUERY / heartbeat) go out on the same socket
+-- from whichever context calls them (capability handler or poll timer) —
+-- safe because cosock is cooperative, so those calls never truly overlap
+-- each other; only the read side runs concurrently with them.
 local socket = require "cosock.socket"
+local cosock = require "cosock"
 local json = require "st.json"
 local security = require "st.security"
 local log = require "log"
+local framing = require "tuya.framing"
+local Router = require "tuya.router"
 
 local M = {}
 
 local PORT = 6668
-local TIMEOUT = 7
-local PREFIX = 0x000055AA
-local SUFFIX = 0x0000AA55
+local CONNECT_TIMEOUT = 7
+-- Empirically this fan doesn't push a state change the instant it happens —
+-- it appears to flush its pending status near the end of whatever session
+-- it's currently holding open (which it closes on its own every ~30-90s),
+-- not evenly throughout the connection's lifetime. So the read timeout here
+-- doubles as a self-imposed session length: on timeout we tear down and
+-- reconnect (immediately re-querying) rather than wait indefinitely for the
+-- device to decide when to talk, bounding worst-case sync latency by how
+-- often we force a fresh session instead of by the device's own schedule.
+local CYCLE_INTERVAL = 3
+local MIN_BACKOFF = 2
+local MAX_BACKOFF = 60
 local CMD_CONTROL = 0x07
 local CMD_DP_QUERY = 0x0A
 local CMD_DP_QUERY_NEW = 0x10
 local PROTOCOL_33_HEADER = "3.3" .. string.rep("\0", 12)
 local AES_ECB = { cipher = "aes128-ecb", padding = true }
-local UINT32_MASK = 0xFFFFFFFF
 
 -- Accept a raw 16-byte key or 32 hex chars; return 16 raw bytes.
 function M.normalize_key(key)
@@ -29,18 +52,6 @@ function M.normalize_key(key)
     return (key:gsub("..", function(h) return string.char(tonumber(h, 16)) end))
   end
   return key
-end
-
-local function crc32(data)
-  local crc = UINT32_MASK
-  for i = 1, #data do
-    crc = crc ~ data:byte(i)
-    for _ = 1, 8 do
-      local mask = -(crc & 1)
-      crc = ((crc >> 1) ~ (0xEDB88320 & mask)) & UINT32_MASK
-    end
-  end
-  return (~crc) & UINT32_MASK
 end
 
 local function to_hex(s, n)
@@ -59,40 +70,8 @@ local function strip_json(plain)
   return plain:sub(first, last)
 end
 
-local function pack_message(seqno, cmd, payload)
-  local length = #payload + 8
-  local header = string.pack(">I4I4I4I4", PREFIX, seqno, cmd, length)
-  local body = header .. payload
-  return body .. string.pack(">I4I4", crc32(body), SUFFIX)
-end
-
-local function read_exact(sock, len)
-  local chunks, remaining = {}, len
-  while remaining > 0 do
-    local data, err, partial = sock:receive(remaining)
-    data = data or partial
-    if not data or #data == 0 then
-      error("socket receive failed: " .. tostring(err))
-    end
-    chunks[#chunks + 1] = data
-    remaining = remaining - #data
-  end
-  return table.concat(chunks)
-end
-
--- Returns { seqno, cmd, payload } where payload is everything between the
--- length field and the trailing crc(4)+suffix(4) — retcode NOT stripped here.
-local function receive_message(sock)
-  local header = read_exact(sock, 16)
-  local prefix, seqno, cmd, length = string.unpack(">I4I4I4I4", header)
-  if prefix ~= PREFIX then error(string.format("bad prefix 0x%08X", prefix)) end
-  if length < 12 or length > 4096 then error("bad length " .. tostring(length)) end
-  local rest = read_exact(sock, length)
-  local signed = header .. rest:sub(1, #rest - 8)
-  local actual_crc, suffix = string.unpack(">I4I4", rest:sub(#rest - 7))
-  if suffix ~= SUFFIX then error(string.format("bad suffix 0x%08X", suffix)) end
-  if actual_crc ~= crc32(signed) then error("CRC check failed") end
-  return { seqno = seqno, cmd = cmd, payload = rest:sub(1, #rest - 8) }
+local function compact_json(t)
+  return (json.encode(t):gsub("%s+", ""))
 end
 
 local function encode_command(seqno, cmd, plaintext, key)
@@ -100,19 +79,19 @@ local function encode_command(seqno, cmd, plaintext, key)
   if cmd ~= CMD_DP_QUERY and cmd ~= CMD_DP_QUERY_NEW then
     encrypted = PROTOCOL_33_HEADER .. encrypted
   end
-  return pack_message(seqno, cmd, encrypted)
+  return framing.pack(seqno, cmd, encrypted)
 end
 
 -- Try candidate ciphertext slices (whole payload, retcode-stripped, and
--- 3.3-header-stripped). Only block-aligned candidates are attempted; the first
--- that decrypts to a real dps object wins. The ciphertext is prefixed by a
--- retcode and/or a version header whose exact size varies by frame/firmware
--- (our fan's cmd=8 push uses an 11-byte prefix, not the classic 4+15). Rather
--- than encode a fixed layout, scan every block-aligned suffix, longest first,
--- and accept the first that decrypts to a table containing a `dps` table.
--- (Approach verified with Codex.)
-local function decode_payload(message, key)
-  local payload = message and message.payload
+-- 3.3-header-stripped). Only block-aligned candidates are attempted; the
+-- first that decrypts to a real dps object wins. The ciphertext is prefixed
+-- by a retcode and/or a version header whose exact size varies by frame/
+-- firmware (this fan's cmd=8 push uses an 11-byte prefix, not the classic
+-- 4+15), so rather than assume a fixed layout, scan every block-aligned
+-- suffix, longest first, and accept the first that decrypts to a table
+-- containing a `dps` table. (Approach verified empirically against this fan.)
+local function decode_payload(raw, key)
+  local payload = raw and raw.payload
   if not payload or #payload == 0 then return nil end
 
   for o = 0, #payload - 16 do
@@ -139,76 +118,162 @@ local function decode_payload(message, key)
   end
 
   log.warn(string.format("Smartmi decode: no dps (cmd=%s len=%d head=%s)",
-    tostring(message.cmd), #payload, to_hex(payload, 16)))
+    tostring(raw.cmd), #payload, to_hex(payload, 16)))
   return nil
 end
 
-local function compact_json(t)
-  return (json.encode(t):gsub("%s+", ""))
+-- Connection --------------------------------------------------------------
+
+local Connection = {}
+Connection.__index = Connection
+
+-- cfg = {ip, device_id, key}. on_push(decoded) is called for every frame that
+-- decodes to a dps table — both unsolicited STATUS pushes and successful
+-- query replies.
+function M.connect(cfg, on_push)
+  return setmetatable({
+    cfg = cfg,
+    on_push = on_push,
+    seqno = 0,
+    wanted = false,
+    generation = 0,
+    sock = nil,
+  }, Connection)
 end
 
--- Sends the command; reads up to 3 frames looking for a decodable one.
--- Never throws on receive/decode. Throws only on connect/send failure.
--- Returns (send_ok, decoded_or_nil).
-local function request(cfg, cmd, plaintext)
-  local sock, terr = socket.tcp()
-  if not sock then error("tcp() failed: " .. tostring(terr)) end
-  sock:settimeout(TIMEOUT)
-  log.info(string.format("Smartmi request: connect %s:%d cmd=0x%02X", cfg.ip, PORT, cmd))
-  local ok, err = sock:connect(cfg.ip, PORT)
-  if not ok then sock:close() error("TCP connect failed: " .. tostring(err)) end
+function Connection:is_connected()
+  return self.sock ~= nil
+end
 
-  -- Preserve the real encode/send error instead of collapsing it (Codex note).
-  local send_ok, send_err = pcall(function()
-    local frame = encode_command(1, cmd, plaintext, cfg.key)
-    assert(sock:send(frame))
-    log.info(string.format("Smartmi request: sent cmd=0x%02X (%d bytes)", cmd, #frame))
+local function push_if_decoded(self, decoded)
+  if decoded and decoded.dps and self.on_push then self.on_push(decoded) end
+end
+
+local function send_frame(self, cmd, plaintext)
+  local sock = self.sock
+  if not sock then return false, nil end
+  self.seqno = self.seqno + 1
+  local seqno = self.seqno
+  local ok, err = pcall(function()
+    assert(sock:send(encode_command(seqno, cmd, plaintext, self.cfg.key)))
   end)
-
-  local decoded = nil
-  if send_ok then
-    -- This fan replies to a CONTROL with a bare ACK (cmd=7, len=4), then pushes
-    -- the real state as a separate cmd=8 frame a beat later. Shorten the wait and
-    -- drain several frames so that cmd=8 push is captured (not just the ACK).
-    sock:settimeout(2)
-    for _ = 1, 5 do
-      local rok, msg = pcall(receive_message, sock)
-      if not rok then break end
-      if msg.payload and #msg.payload > 0 then
-        local d = decode_payload(msg, cfg.key)
-        if d then decoded = d break end
-      end
-    end
+  if not ok then
+    log.warn(string.format("Smartmi send failed (cmd=0x%02X): %s", cmd, tostring(err)))
+    return false, nil
   end
-
-  sock:close()
-  if not send_ok then error("send failed: " .. tostring(send_err)) end
-  return true, decoded
+  return true, seqno
 end
 
-function M.status(cfg)
-  local function query(cmd)
-    local payload = compact_json({
-      gwId = cfg.device_id, devId = cfg.device_id,
-      uid = cfg.device_id, t = tostring(os.time()),
-    })
-    local ok, _, decoded = pcall(request, cfg, cmd, payload)
-    if ok then return decoded end
-    return nil
-  end
-  -- Our fan often ignores classic DP_QUERY; fall back to DP_QUERY_NEW.
-  return query(CMD_DP_QUERY) or query(CMD_DP_QUERY_NEW)
-end
-
--- Returns (sent_ok, decoded). The CONTROL response usually carries the
--- updated dps, which the caller can use as authoritative state.
-function M.set_values(cfg, values)
+function Connection:send_control(values)
   local payload = compact_json({
-    devId = cfg.device_id, uid = cfg.device_id,
+    devId = self.cfg.device_id, uid = self.cfg.device_id,
     t = tostring(os.time()), dps = values,
   })
-  local sent, decoded = request(cfg, CMD_CONTROL, payload) -- throws on send failure
-  return sent == true, decoded
+  local sent = send_frame(self, CMD_CONTROL, payload)
+  return sent
 end
+
+local function send_query_cmd(self, cmd)
+  local payload = compact_json({
+    gwId = self.cfg.device_id, devId = self.cfg.device_id,
+    uid = self.cfg.device_id, t = tostring(os.time()),
+  })
+  local sent, seqno = send_frame(self, cmd, payload)
+  if sent and self.router then
+    self.router:await(seqno, function(decoded) push_if_decoded(self, decoded) end)
+  end
+  return sent
+end
+
+-- Best-effort status resync. This fan is known to ignore classic DP_QUERY
+-- much of the time, hence trying both forms; any reply that does arrive is
+-- routed to on_push like any other frame. Not required for correctness —
+-- unsolicited STATUS pushes are the primary sync path — only for nudging a
+-- refresh (e.g. manual "refresh" command, or catching up after a reconnect).
+function Connection:send_query()
+  local a = send_query_cmd(self, CMD_DP_QUERY)
+  local b = send_query_cmd(self, CMD_DP_QUERY_NEW)
+  return a or b
+end
+
+-- Reads until either a real disconnect/error or CYCLE_INTERVAL passes with
+-- nothing arriving. Returns "timeout" for the latter (expected, not an
+-- error) so the caller can reconnect immediately without backoff; any other
+-- return value is a genuine close/error worth backing off from.
+local function read_loop(self, my_gen)
+  local buf = ""
+  while self.wanted and self.generation == my_gen do
+    local data, err, partial = self.sock:receive(4096)
+    data = data or partial
+    if not data or #data == 0 then
+      if err == "timeout" then
+        log.debug("Smartmi connection cycling (idle " .. CYCLE_INTERVAL .. "s)")
+      else
+        log.info("Smartmi connection read ended: " .. tostring(err))
+      end
+      return err
+    end
+    local frames
+    frames, buf = framing.feed(buf .. data)
+    for _, raw in ipairs(frames) do
+      self.router:on_frame(raw, function(r) return decode_payload(r, self.cfg.key) end,
+        function(decoded) push_if_decoded(self, decoded) end)
+    end
+  end
+end
+
+local function run(self, my_gen)
+  local backoff = MIN_BACKOFF
+  while self.wanted and self.generation == my_gen do
+    local sock, terr = socket.tcp()
+    if not sock then
+      log.warn("Smartmi tcp() failed: " .. tostring(terr))
+    else
+      sock:settimeout(CONNECT_TIMEOUT)
+      local ok, cerr = sock:connect(self.cfg.ip, PORT)
+      if not ok then
+        log.info(string.format("Smartmi connect failed (%s): %s", self.cfg.ip, tostring(cerr)))
+        pcall(function() sock:close() end)
+      else
+        log.info(string.format("Smartmi connected %s:%d", self.cfg.ip, PORT))
+        sock:settimeout(CYCLE_INTERVAL)
+        self.sock = sock
+        self.router = Router.new()
+        backoff = MIN_BACKOFF
+        self:send_query() -- catch up on state immediately after (re)connecting
+        local reason = read_loop(self, my_gen)
+        self.sock = nil
+        pcall(function() sock:close() end)
+        if reason == "timeout" then
+          goto continue -- expected cycle boundary, reconnect right away
+        end
+      end
+    end
+    if self.wanted and self.generation == my_gen then
+      socket.sleep(backoff)
+      backoff = math.min(backoff * 2, MAX_BACKOFF)
+    end
+    ::continue::
+  end
+end
+
+function Connection:start()
+  if self.wanted then return end
+  self.wanted = true
+  self.generation = self.generation + 1
+  local my_gen = self.generation
+  cosock.spawn(function() run(self, my_gen) end, "smartmi-fan-connection")
+end
+
+function Connection:stop()
+  self.wanted = false
+  self.generation = self.generation + 1
+  if self.sock then
+    pcall(function() self.sock:close() end)
+    self.sock = nil
+  end
+end
+
+M.Connection = Connection
 
 return M

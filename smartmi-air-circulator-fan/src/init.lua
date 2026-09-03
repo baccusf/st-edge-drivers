@@ -1,6 +1,10 @@
 -- Smartmi Air Circulator Fan 2 — SmartThings Edge driver.
--- Protocol fixed to Tuya v3.3. State is driven by CONTROL responses (the fan
--- pushes a cmd=8 status after each command); status queries are best-effort.
+-- Protocol fixed to Tuya v3.3. A persistent connection (tuya33.Connection) is
+-- held open for the device's lifetime; the fan pushes an unsolicited cmd=8
+-- status frame whenever its state changes — from our own commands, the
+-- physical remote, or the Smart Life app alike — and that push is what drives
+-- capability state here. Periodic polling is a resync nudge only, not the
+-- primary sync path (this fan is known to often ignore status queries).
 local Driver = require "st.driver"
 local capabilities = require "st.capabilities"
 local log = require "log"
@@ -27,6 +31,7 @@ local childCap = capabilities[NS .. "childLock"]        -- attr childLock
 local beepCap  = capabilities[NS .. "buzzer"]           -- attr beepSound
 
 local POLLING_TIMER = "polling_timer"
+local CONNECTION = "tuya_connection" -- in-memory only (not persist=true): live socket/coroutine state
 local LAST_SWING_V = "last_swing_v"
 local LAST_SWING_H = "last_swing_h"
 local LAST_PERCENT = "last_percent"   -- last non-zero speed, restored on power-on
@@ -108,42 +113,35 @@ local function emit_status(device, dps)
   if dps[DPS.SOUND] ~= nil then safe_emit(device, beepCap.beepSound({ value = onoff(dps[DPS.SOUND]) })) end
 end
 
+-- Best-effort resync nudge only. Authoritative state arrives asynchronously
+-- through the persistent connection's push callback (wired in start_connection
+-- below), which fires for both this query's reply and any unsolicited push —
+-- this function does not wait for or apply a response itself.
 local function poll(device)
-  local cfg, err = get_config(device)
-  if not cfg then
-    log.info("Smartmi fan preferences incomplete: " .. err)
-    return false
-  end
-  local ok, resp = pcall(tuya.status, cfg)
-  if not ok or type(resp) ~= "table" or type(resp.dps) ~= "table" then
-    log.info("Smartmi fan status read empty/failed: " .. tostring(resp))
+  local conn = device:get_field(CONNECTION)
+  if not conn or not conn:is_connected() then
+    log.info("Smartmi fan poll: no active connection")
     return false
   end
   device:online()
-  emit_status(device, resp.dps)
+  conn:send_query()
   return true
 end
 
--- Sends a DP set; on success uses the CONTROL response dps as authoritative.
+-- Sends a DP set over the persistent connection. The resulting state update
+-- (this fan always pushes a fresh cmd=8 status after a command) arrives
+-- asynchronously via the connection's push callback, same as any other push.
 local function set_dps(device, values)
-  local cfg, err = get_config(device)
-  if not cfg then
-    log.warn("Cannot send Smartmi fan command: " .. err)
+  local conn = device:get_field(CONNECTION)
+  if not conn then
+    log.warn("Cannot send Smartmi fan command: no connection")
     return false
   end
-  local pok, sent, resp = pcall(tuya.set_values, cfg, values)
-  if not pok then
-    log.warn("Smartmi fan command failed: " .. tostring(sent))
-    return false
-  end
-  if not sent then
+  if not conn:send_control(values) then
     log.warn("Smartmi fan command not sent")
     return false
   end
   device:online()
-  if type(resp) == "table" and type(resp.dps) == "table" then
-    emit_status(device, resp.dps)
-  end
   return true
 end
 
@@ -238,14 +236,37 @@ local function stop_polling(device)
   end
 end
 
+-- Opens the persistent connection and wires its push callback straight to
+-- emit_status — this is the primary state-sync path, firing for changes made
+-- by SmartThings, the physical remote, or the Smart Life app alike.
+local function start_connection(device, cfg)
+  local conn = tuya.connect(cfg, function(decoded)
+    device:online()
+    emit_status(device, decoded.dps)
+  end)
+  device:set_field(CONNECTION, conn)
+  conn:start()
+end
+
+local function stop_connection(device)
+  local conn = device:get_field(CONNECTION)
+  if conn then
+    conn:stop()
+    device:set_field(CONNECTION, nil)
+  end
+end
+
 local function device_init(_, device)
   device:online() -- optimistic; commands work even if status queries don't
   -- Always (re)declare the 4 supported oscillation modes so the presentation
   -- filters the "바람 방향" buttons to exactly these, even after an app restart.
   safe_emit(device, oscillation.supportedFanOscillationModes(OSC_MODES))
-  if get_config(device) then
+  local cfg, err = get_config(device)
+  if cfg then
+    start_connection(device, cfg)
     start_polling(device)
-    pcall(poll, device)
+  else
+    log.info("Smartmi fan preferences incomplete: " .. tostring(err))
   end
 end
 
@@ -271,13 +292,16 @@ end
 
 local function device_removed(_, device)
   stop_polling(device)
+  stop_connection(device)
 end
 
 local function info_changed(_, device)
   stop_polling(device)
-  if get_config(device) then
+  stop_connection(device)
+  local cfg = get_config(device)
+  if cfg then
+    start_connection(device, cfg)
     start_polling(device)
-    pcall(poll, device)
   end
 end
 

@@ -9,7 +9,7 @@ local crypto = require "tuya.crypto"
 local crc32 = require "tuya.crc32"
 local bit32 = _G.bit32 or require("bit32")
 
-local M = { CONTROL = 7, DP_QUERY = 10, HEARTBEAT = 9 }
+local M = { CONTROL = 7, STATUS = 8, HEARTBEAT = 9, DP_QUERY = 10 }
 
 local PREFIX = string.char(0x00, 0x00, 0x55, 0xAA)
 local SUFFIX = string.char(0x00, 0x00, 0xAA, 0x55)
