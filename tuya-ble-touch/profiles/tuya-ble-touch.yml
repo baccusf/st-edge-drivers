@@ -1,0 +1,205 @@
+name: tuya-ble-touch
+components:
+  - id: main
+    label: "채널 1"
+    capabilities:
+      - id: switch
+        version: 1
+      - id: platehouse25043.fingerbotTouch
+        version: 1
+      - id: battery
+        version: 1
+      - id: refresh
+        version: 1
+    categories:
+      - name: Switch
+  - id: channel2
+    label: "채널 2"
+    capabilities:
+      - id: switch
+        version: 1
+      - id: platehouse25043.fingerbotTouch
+        version: 1
+    categories:
+      - name: Switch
+preferences:
+  - name: ipAddress
+    title: "게이트웨이 IPv4 주소"
+    description: "공유기에서 게이트웨이의 IP 주소를 예약하세요."
+    required: true
+    preferenceType: string
+    definition:
+      stringType: text
+      default: ""
+  - name: localKey
+    title: "게이트웨이 Local Key"
+    description: "Tuya 3.4 게이트웨이의 16바이트 키 또는 32자리 16진수"
+    required: true
+    preferenceType: string
+    definition:
+      stringType: password
+      default: ""
+  - name: childCid
+    title: "Fingerbot Touch CID"
+    description: "하위 기기의 Node ID 16자리"
+    required: true
+    preferenceType: string
+    definition:
+      stringType: text
+      default: ""
+  - name: mode1
+    title: "채널 1 · 모드"
+    description: "Click은 켜기로 한 번 터치합니다. Switch는 기본 터치로 켜기와 끄기를 전환합니다."
+    required: false
+    preferenceType: enumeration
+    definition:
+      options:
+        unused: "미사용"
+        click: "Click · 단일 터치"
+        switch: "Switch · 켜기 / 끄기"
+      default: unused
+  - name: autoResetMinutes1
+    title: "채널 1 · 자동 상태 초기화 (분)"
+    description: "Switch 전용. 시간이 지나면 터치 없이 SmartThings만 OFF로 표시합니다. 0은 사용 안 함입니다."
+    required: false
+    preferenceType: integer
+    definition:
+      minimum: 0
+      maximum: 1440
+      default: 0
+  - name: onMs1
+    title: "채널 1 · Click / 켜기 시간 (ms)"
+    description: "100ms 단위로 입력하세요. 500ms는 0.5초입니다."
+    required: false
+    preferenceType: integer
+    definition:
+      minimum: 100
+      maximum: 10000
+      default: 500
+  - name: offMs1
+    title: "채널 1 · 끄기 시간 (ms)"
+    description: "100ms 단위로 입력하세요. 500ms는 0.5초입니다."
+    required: false
+    preferenceType: integer
+    definition:
+      minimum: 100
+      maximum: 10000
+      default: 2000
+  - name: shortMs1
+    title: "채널 1 · 숏터치 시간 (ms)"
+    description: "100ms 단위로 입력하세요. 500ms는 0.5초입니다."
+    required: false
+    preferenceType: integer
+    definition:
+      minimum: 100
+      maximum: 10000
+      default: 500
+  - name: longMs1
+    title: "채널 1 · 롱터치 시간 (ms)"
+    description: "100ms 단위로 입력하세요. 500ms는 0.5초입니다."
+    required: false
+    preferenceType: integer
+    definition:
+      minimum: 100
+      maximum: 10000
+      default: 2000
+  - name: touchControl1
+    title: "채널 1 · 수동 터치 허용"
+    description: "끄면 터치봇의 수동 입력만 차단합니다. 앱과 루틴은 계속 동작합니다."
+    required: false
+    preferenceType: enumeration
+    definition:
+      options:
+        keep: "기기 설정 유지"
+        "on": "켜기"
+        "off": "끄기"
+      default: keep
+  - name: invert1
+    title: "채널 1 · 스위치 반전"
+    description: "Switch 모드의 Invert switch 설정입니다."
+    required: false
+    preferenceType: enumeration
+    definition:
+      options:
+        keep: "기기 설정 유지"
+        "on": "켜기"
+        "off": "끄기"
+      default: keep
+  - name: mode2
+    title: "채널 2 · 모드"
+    description: "Click은 켜기로 한 번 터치합니다. Switch는 기본 터치로 켜기와 끄기를 전환합니다."
+    required: false
+    preferenceType: enumeration
+    definition:
+      options:
+        unused: "미사용"
+        click: "Click · 단일 터치"
+        switch: "Switch · 켜기 / 끄기"
+      default: unused
+  - name: autoResetMinutes2
+    title: "채널 2 · 자동 상태 초기화 (분)"
+    description: "Switch 전용. 시간이 지나면 터치 없이 SmartThings만 OFF로 표시합니다. 0은 사용 안 함입니다."
+    required: false
+    preferenceType: integer
+    definition:
+      minimum: 0
+      maximum: 1440
+      default: 0
+  - name: onMs2
+    title: "채널 2 · Click / 켜기 시간 (ms)"
+    description: "100ms 단위로 입력하세요. 500ms는 0.5초입니다."
+    required: false
+    preferenceType: integer
+    definition:
+      minimum: 100
+      maximum: 10000
+      default: 500
+  - name: offMs2
+    title: "채널 2 · 끄기 시간 (ms)"
+    description: "100ms 단위로 입력하세요. 500ms는 0.5초입니다."
+    required: false
+    preferenceType: integer
+    definition:
+      minimum: 100
+      maximum: 10000
+      default: 2000
+  - name: shortMs2
+    title: "채널 2 · 숏터치 시간 (ms)"
+    description: "100ms 단위로 입력하세요. 500ms는 0.5초입니다."
+    required: false
+    preferenceType: integer
+    definition:
+      minimum: 100
+      maximum: 10000
+      default: 500
+  - name: longMs2
+    title: "채널 2 · 롱터치 시간 (ms)"
+    description: "100ms 단위로 입력하세요. 500ms는 0.5초입니다."
+    required: false
+    preferenceType: integer
+    definition:
+      minimum: 100
+      maximum: 10000
+      default: 2000
+  - name: touchControl2
+    title: "채널 2 · 수동 터치 허용"
+    description: "끄면 터치봇의 수동 입력만 차단합니다. 앱과 루틴은 계속 동작합니다."
+    required: false
+    preferenceType: enumeration
+    definition:
+      options:
+        keep: "기기 설정 유지"
+        "on": "켜기"
+        "off": "끄기"
+      default: keep
+  - name: invert2
+    title: "채널 2 · 스위치 반전"
+    description: "Switch 모드의 Invert switch 설정입니다."
+    required: false
+    preferenceType: enumeration
+    definition:
+      options:
+        keep: "기기 설정 유지"
+        "on": "켜기"
+        "off": "끄기"
+      default: keep

@@ -1,0 +1,59 @@
+{
+  "id": "fingerbotTouch",
+  "name": "Fingerbot Touch",
+  "attributes": {
+    "mode": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "enum": [
+              "unused",
+              "click",
+              "switch",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "notice": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "commands": {
+    "press": {
+      "name": "press",
+      "arguments": [
+        {
+          "name": "value",
+          "optional": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "click",
+              "short",
+              "long"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

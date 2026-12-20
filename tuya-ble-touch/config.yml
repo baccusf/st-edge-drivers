@@ -1,0 +1,6 @@
+name: "Fingerbot Touch"
+packageKey: "tuya-ble-touch"
+description: "Independent Click and Switch channels with short and long presses via a Tuya 3.4 LAN gateway."
+permissions:
+  lan: {}
+  discovery: {}
