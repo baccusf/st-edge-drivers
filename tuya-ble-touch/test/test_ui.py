@@ -12,6 +12,20 @@ import generate_ui
 
 
 class PresentationTests(unittest.TestCase):
+    def test_channel_titles(self):
+        for tag in ("ko", "en"):
+            titles = set()
+            for cap in generate_ui.capabilities():
+                translation = cap.translations[tag]
+                title = translation["label"]
+                self.assertNotIn("Fingerbot", title)
+                self.assertNotIn(title, titles)
+                titles.add(title)
+                for group in ("attributes", "commands"):
+                    self.assertEqual(set(translation[group]), set(cap.spec[group]))
+                    for key, item in translation[group].items():
+                        self.assertNotEqual(item["label"], key)
+
     def test_generated_sources_are_current(self):
         outputs = dict(generate_ui.files())
         for path, contents in outputs.items():
@@ -21,6 +35,8 @@ class PresentationTests(unittest.TestCase):
         self.assertEqual(set(outputs), tracked)
 
     def test_all_channel_pairs(self):
+        vids = json.loads(generate_ui.VID_FILE.read_text())
+        self.assertEqual(len(set(vids.values())), 25)
         expected = {
             "unused": set(),
             "short": {"fingerbotShort", "fingerbotManual"},
@@ -31,6 +47,10 @@ class PresentationTests(unittest.TestCase):
         for a, b in product(expected, repeat=2):
             name = "tuya-ble-touch" if a == b == "unused" else f"touch-{a}-{b}"
             text = (ROOT / "profiles" / (name + ".yml")).read_text()
+            self.assertIn(f"  vid: {vids[name]}\n", text)
+            config = generate_ui.device_config(a, b)
+            self.assertEqual([x["capability"] for x in config["detailView"]],
+                             re.findall(r"\{id: ([\w.]+), version: 1\}", text))
             first, second = text.split("  - id: channel2")
             for idx, (layout, mode) in enumerate([(first, a), (second, b)]):
                 ids = re.findall(r"\{id: (?:platehouse25043\.)?(\w+), version: 1\}", layout)

@@ -1,0 +1,43 @@
+{
+  "tag": "ko",
+  "label": "사용 모드 및 상태",
+  "attributes": {
+    "mode": {
+      "label": "사용 모드",
+      "displayTemplate": "{{device.label}} · {{attribute}} {{value}}",
+      "i18n": {
+        "value": {
+          "unused": {
+            "label": "미사용"
+          },
+          "click": {
+            "label": "Click · 짧은 터치와 긴 터치"
+          },
+          "short": {
+            "label": "Click · 짧은 터치만"
+          },
+          "long": {
+            "label": "Click · 긴 터치만"
+          },
+          "switch": {
+            "label": "Switch · ON / OFF"
+          }
+        }
+      }
+    },
+    "notice": {
+      "label": "동작 상태",
+      "displayTemplate": "{{device.label}} · {{attribute}} {{value}}"
+    }
+  },
+  "commands": {
+    "setMode": {
+      "label": "사용 모드 설정",
+      "arguments": {
+        "value": {
+          "label": "사용 모드"
+        }
+      }
+    }
+  }
+}

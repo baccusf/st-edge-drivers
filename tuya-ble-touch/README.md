@@ -64,11 +64,16 @@ for suffix in Settings Short Long Switch Manual; do
   name="fingerbot${suffix}"
   smartthings capabilities:create -n platehouse25043 -i "capabilities/${name}.json" || exit 1
   smartthings capabilities:presentation:create "platehouse25043.${name}" --capability-version 1 -i "capabilities/${name}.presentation.json" || exit 1
+  for lang in ko en; do
+    smartthings capabilities:translations:upsert "platehouse25043.${name}" --capability-version 1 -i "capabilities/${name}.i18n.${lang}.json" || exit 1
+  done
 done
 smartthings edge:drivers:package --install .
 ```
 
-`generate_ui.py`가 5개 Capability 정의와 화면, 두 채널의 25가지 프로필 조합을 생성한다. 생성된 파일 대신 스크립트를 수정한 뒤 다시 생성한다. 기존 버전의 `fingerbotTouch`는 새 프로필에서 참조하지 않는다.
+`generate_ui.py`가 5개 Capability 정의와 화면, 한국어·영어 제목, 두 채널의 25가지 프로필 조합을 생성한다. 생성된 파일 대신 스크립트를 수정한 뒤 다시 생성한다. 기존 버전의 `fingerbotTouch`는 새 프로필에서 참조하지 않는다.
+
+**제목을 수정할 때**는 번역 파일을 다시 생성하고 위의 번역 등록 단계만 실행한다. 이어서 `python3 generate_ui.py --refresh-presentations`로 SmartThings에 25개 화면을 다시 생성하고 새 ID를 `presentation_ids.json`과 프로필에 반영한다. 마지막으로 드라이버를 다시 패키징해 설치한다. 기존 화면 ID를 그대로 쓰면 앱이 예전 제목을 표시할 수 있다.
 
 ## 검증 범위
 

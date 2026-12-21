@@ -1,0 +1,69 @@
+{
+  "tag": "ko",
+  "label": "스위치 동작 설정",
+  "attributes": {
+    "onSeconds": {
+      "label": "ON 시간 (초)",
+      "displayTemplate": "{{device.label}} · {{attribute}} {{value}}"
+    },
+    "offSeconds": {
+      "label": "OFF 시간 (초)",
+      "displayTemplate": "{{device.label}} · {{attribute}} {{value}}"
+    },
+    "autoResetMinutes": {
+      "label": "자동 초기화 (분, 0은 해제)",
+      "displayTemplate": "{{device.label}} · {{attribute}} {{value}}"
+    },
+    "invert": {
+      "label": "스위치 반전",
+      "displayTemplate": "{{device.label}} · {{attribute}} {{value}}",
+      "i18n": {
+        "value": {
+          "keep": {
+            "label": "기기 설정 유지"
+          },
+          "on": {
+            "label": "켜기"
+          },
+          "off": {
+            "label": "끄기"
+          }
+        }
+      }
+    }
+  },
+  "commands": {
+    "setOnSeconds": {
+      "label": "ON 시간 (초) 설정",
+      "arguments": {
+        "value": {
+          "label": "ON 시간 (초)"
+        }
+      }
+    },
+    "setOffSeconds": {
+      "label": "OFF 시간 (초) 설정",
+      "arguments": {
+        "value": {
+          "label": "OFF 시간 (초)"
+        }
+      }
+    },
+    "setAutoResetMinutes": {
+      "label": "자동 초기화 (분, 0은 해제) 설정",
+      "arguments": {
+        "value": {
+          "label": "자동 초기화 (분, 0은 해제)"
+        }
+      }
+    },
+    "setInvert": {
+      "label": "스위치 반전 설정",
+      "arguments": {
+        "value": {
+          "label": "스위치 반전"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "tag": "en",
+  "label": "Switch behavior",
+  "attributes": {
+    "onSeconds": {
+      "label": "ON duration (s)",
+      "displayTemplate": "{{attribute}} of {{device.label}} is {{value}}"
+    },
+    "offSeconds": {
+      "label": "OFF duration (s)",
+      "displayTemplate": "{{attribute}} of {{device.label}} is {{value}}"
+    },
+    "autoResetMinutes": {
+      "label": "Auto reset (min, 0 disables)",
+      "displayTemplate": "{{attribute}} of {{device.label}} is {{value}}"
+    },
+    "invert": {
+      "label": "Invert switch",
+      "displayTemplate": "{{attribute}} of {{device.label}} is {{value}}",
+      "i18n": {
+        "value": {
+          "keep": {
+            "label": "Keep device setting"
+          },
+          "on": {
+            "label": "On"
+          },
+          "off": {
+            "label": "Off"
+          }
+        }
+      }
+    }
+  },
+  "commands": {
+    "setOnSeconds": {
+      "label": "Set ON duration (s)",
+      "arguments": {
+        "value": {
+          "label": "ON duration (s)"
+        }
+      }
+    },
+    "setOffSeconds": {
+      "label": "Set OFF duration (s)",
+      "arguments": {
+        "value": {
+          "label": "OFF duration (s)"
+        }
+      }
+    },
+    "setAutoResetMinutes": {
+      "label": "Set Auto reset (min, 0 disables)",
+      "arguments": {
+        "value": {
+          "label": "Auto reset (min, 0 disables)"
+        }
+      }
+    },
+    "setInvert": {
+      "label": "Set Invert switch",
+      "arguments": {
+        "value": {
+          "label": "Invert switch"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "tag": "en",
+  "label": "Short press",
+  "attributes": {
+    "shortSeconds": {
+      "label": "Short press duration (s)",
+      "displayTemplate": "{{attribute}} of {{device.label}} is {{value}}"
+    }
+  },
+  "commands": {
+    "press": {
+      "label": "Short press",
+      "arguments": {
+        "value": {
+          "label": "Short press"
+        }
+      }
+    },
+    "setShortSeconds": {
+      "label": "Set Short press duration (s)",
+      "arguments": {
+        "value": {
+          "label": "Short press duration (s)"
+        }
+      }
+    }
+  }
+}

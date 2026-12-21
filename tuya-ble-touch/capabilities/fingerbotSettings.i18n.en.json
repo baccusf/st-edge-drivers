@@ -1,0 +1,43 @@
+{
+  "tag": "en",
+  "label": "Mode and status",
+  "attributes": {
+    "mode": {
+      "label": "Operating mode",
+      "displayTemplate": "{{attribute}} of {{device.label}} is {{value}}",
+      "i18n": {
+        "value": {
+          "unused": {
+            "label": "Disabled"
+          },
+          "click": {
+            "label": "Short and long presses"
+          },
+          "short": {
+            "label": "Short press only"
+          },
+          "long": {
+            "label": "Long press only"
+          },
+          "switch": {
+            "label": "Switch"
+          }
+        }
+      }
+    },
+    "notice": {
+      "label": "Status",
+      "displayTemplate": "{{attribute}} of {{device.label}} is {{value}}"
+    }
+  },
+  "commands": {
+    "setMode": {
+      "label": "Set Operating mode",
+      "arguments": {
+        "value": {
+          "label": "Operating mode"
+        }
+      }
+    }
+  }
+}

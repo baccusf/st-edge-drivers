@@ -1,0 +1,33 @@
+{
+  "tag": "ko",
+  "label": "본체 수동 터치",
+  "attributes": {
+    "touchControl": {
+      "label": "수동 터치 허용",
+      "displayTemplate": "{{device.label}} · {{attribute}} {{value}}",
+      "i18n": {
+        "value": {
+          "keep": {
+            "label": "기기 설정 유지"
+          },
+          "on": {
+            "label": "켜기"
+          },
+          "off": {
+            "label": "끄기"
+          }
+        }
+      }
+    }
+  },
+  "commands": {
+    "setTouchControl": {
+      "label": "수동 터치 허용 설정",
+      "arguments": {
+        "value": {
+          "label": "수동 터치 허용"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "tag": "en",
+  "label": "Manual touch control",
+  "attributes": {
+    "touchControl": {
+      "label": "Allow manual touch",
+      "displayTemplate": "{{attribute}} of {{device.label}} is {{value}}",
+      "i18n": {
+        "value": {
+          "keep": {
+            "label": "Keep device setting"
+          },
+          "on": {
+            "label": "On"
+          },
+          "off": {
+            "label": "Off"
+          }
+        }
+      }
+    }
+  },
+  "commands": {
+    "setTouchControl": {
+      "label": "Set Allow manual touch",
+      "arguments": {
+        "value": {
+          "label": "Allow manual touch"
+        }
+      }
+    }
+  }
+}

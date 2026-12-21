@@ -1,0 +1,28 @@
+{
+  "tag": "en",
+  "label": "Long press",
+  "attributes": {
+    "longSeconds": {
+      "label": "Long press duration (s)",
+      "displayTemplate": "{{attribute}} of {{device.label}} is {{value}}"
+    }
+  },
+  "commands": {
+    "press": {
+      "label": "Long press",
+      "arguments": {
+        "value": {
+          "label": "Long press"
+        }
+      }
+    },
+    "setLongSeconds": {
+      "label": "Set Long press duration (s)",
+      "arguments": {
+        "value": {
+          "label": "Long press duration (s)"
+        }
+      }
+    }
+  }
+}

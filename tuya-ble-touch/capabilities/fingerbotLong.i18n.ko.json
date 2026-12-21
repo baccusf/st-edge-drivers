@@ -1,0 +1,28 @@
+{
+  "tag": "ko",
+  "label": "긴 터치",
+  "attributes": {
+    "longSeconds": {
+      "label": "긴 터치 시간 (초)",
+      "displayTemplate": "{{device.label}} · {{attribute}} {{value}}"
+    }
+  },
+  "commands": {
+    "press": {
+      "label": "긴 터치",
+      "arguments": {
+        "value": {
+          "label": "긴 터치"
+        }
+      }
+    },
+    "setLongSeconds": {
+      "label": "긴 터치 시간 (초) 설정",
+      "arguments": {
+        "value": {
+          "label": "긴 터치 시간 (초)"
+        }
+      }
+    }
+  }
+}
