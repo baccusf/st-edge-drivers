@@ -1,0 +1,49 @@
+{
+  "dashboard": {
+    "states": [],
+    "actions": []
+  },
+  "detailView": [
+    {
+      "label": "긴 터치",
+      "displayType": "pushButton",
+      "pushButton": {
+        "command": "press",
+        "argument": "long"
+      }
+    },
+    {
+      "label": "긴 터치 시간 (초)",
+      "displayType": "stepper",
+      "stepper": {
+        "command": {
+          "name": "setLongSeconds"
+        },
+        "value": "longSeconds.value",
+        "range": [
+          0.1,
+          10
+        ],
+        "step": 0.1
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [],
+    "actions": [
+      {
+        "label": "긴 터치",
+        "displayType": "list",
+        "list": {
+          "command": "press",
+          "alternatives": [
+            {
+              "key": "long",
+              "value": "긴 터치"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

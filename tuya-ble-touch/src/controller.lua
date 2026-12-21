@@ -2,6 +2,7 @@ local transport = require "transport"
 local cosock = require "cosock"
 local socket = require "cosock.socket"
 local Reset = require "auto_reset"
+local Settings = require "channel_settings"
 local M = {}
 
 local function config(p)
@@ -19,22 +20,20 @@ local function config(p)
   return {ip=ip, local_key=key, cid=cid}
 end
 
-local function settings(p, ch)
+local function settings(p)
   local flags = {on=true, off=false}
+  local click = p.mode == "click" or p.mode == "short" or p.mode == "long"
   local values = {
-    mode=p["mode"..ch] or "unused",
-    touchControl=flags[p["touchControl"..ch]], invert=flags[p["invert"..ch]],
+    mode=click and "click" or p.mode, selection=p.mode,
+    touchControl=flags[p.touchControl], invert=flags[p.invert],
+    shortMs=p.shortMs, longMs=p.longMs, onMs=p.onMs, offMs=p.offMs,
   }
-  for name, default in pairs({onMs=500, offMs=2000, shortMs=500, longMs=2000}) do
-    local n = tonumber(p[name..ch] or default)
-    if not n or n < 100 or n > 10000 or n % 100 ~= 0 then values.invalid=true end
-    values[name] = n
-  end
   return values
 end
 
-function M.new(device, publish)
-  local self = setmetatable({device=device, publish=publish, queue={}, recent={}, resets={}}, {__index=M})
+function M.new(device, publish, showSettings)
+  local self = setmetatable({device=device, publish=publish, showSettings=showSettings,
+    queue={}, recent={}, resets={}}, {__index=M})
   for ch=1,2 do
     self.resets[ch] = Reset.new(device,ch,function()
       if not self.removed then publish(device,ch,"expired") end
@@ -69,27 +68,58 @@ local function same(a, b)
   return true
 end
 
-function M:configure(apply)
+function M:edit(ch,name,value)
+  if self.removed then return end
+  local current = Settings.read(self.device,ch)
+  local problem
+  if self.current and self.current.started then problem="busy"
+  elseif not Settings.visible(current.mode,name) then problem="unavailable"
+  elseif not Settings.valid(name,value) then
+    problem = name == "autoResetMinutes" and "minutes" or "range"
+  end
+  if problem then
+    self.showSettings(self.device,ch,current)
+    self.publish(self.device,ch,problem)
+    return
+  end
+  Settings.set(self.device,ch,name,value)
+  self:configure(true,ch)
+  return true
+end
+
+function M:configure(apply, edited)
   local p = self.device.preferences
   local previous, old = self.cfg, self.channels
-  local nextCfg, channels = config(p), {settings(p,1), settings(p,2)}
+  local nextCfg, channels = config(p), {}
   local timerChanged = false
-  for ch, pref in ipairs(channels) do
-    local minutes = tonumber(p["autoResetMinutes"..ch]) or 0
-    if pref.mode ~= "switch" or minutes < 0 or minutes > 1440 or minutes % 1 ~= 0 then minutes=0 end
+  for ch=1,2 do
+    local values = Settings.read(self.device,ch)
+    if not edited or edited == ch then self.showSettings(self.device,ch,values) end
+    channels[ch] = settings(values)
+    local minutes = values.autoResetMinutes
+    if values.mode ~= "switch" or not Settings.valid("autoResetMinutes",minutes) then minutes=0 end
     if self.resets[ch]:configure(p.childCid,minutes) then timerChanged=true end
   end
   if old and same(previous,nextCfg) and same(old[1],channels[1]) and same(old[2],channels[2]) then
     if timerChanged then self:submit(0,"refresh") end
     return
   end
+  -- A second edit can arrive while the first channel is still being configured.
+  -- Keep pending configuration work, but never replay a press.
+  local pending = {}
+  if self.current and self.current.action == "configure" then pending[self.current.ch] = true end
+  for _, job in ipairs(self.queue) do
+    if job.action == "configure" then pending[job.ch] = true end
+  end
   self.cfg, self.channels = nextCfg, channels
   self.queue = {}
   for ch, pref in ipairs(self.channels) do
     local active = pref.mode ~= "unused"
-    self.publish(self.device,ch,not active and "unused" or (self.cfg and "ready" or "setup"))
+    if not edited or edited == ch then
+      self.publish(self.device,ch,not active and "unused" or (self.cfg and "ready" or "setup"))
+    end
     if apply and active and self.cfg and
-       (not same(previous,self.cfg) or not same(old[ch],pref)) then
+       (pending[ch] or not same(previous,self.cfg) or not same(old[ch],pref)) then
       self:submit(ch,"configure")
     end
   end
@@ -105,7 +135,7 @@ function M:execute(job)
   end
   local pref = self.channels[ch]
   if pref.mode ~= "click" and pref.mode ~= "switch" then return nil,"unused" end
-  if pref.invalid then return nil,"range" end
+
   local recent = self.recent[ch]
   if action ~= "configure" and recent and os.time() < recent.untilTime then
     if recent.action == action then return nil,"duplicate" end
@@ -128,18 +158,19 @@ function M:execute(job)
 end
 
 local success = {connected=true, configured=true, done=true, unchanged=true}
-local requests = {click=true, short=true, long=true, on=true, off=true, configure=true}
+local function supported(pref, action)
+  if action == "configure" then return true end
+  if pref.mode == "switch" then return action == "on" or action == "off" end
+  return pref.mode == "click" and (action == "short" or action == "long")
+    and (pref.selection == "click" or pref.selection == action)
+end
 
 function M:submit(ch, action)
   if self.removed then return end
   if ch == 0 then
     if action ~= "refresh" or self.busy then return end
   else
-    if not self.channels[ch] or not requests[action] then return end
-    if self.channels[ch].mode == "click" then
-      if action == "off" then return end
-      if action == "on" then action = "click" end
-    end
+    if not self.channels[ch] or not supported(self.channels[ch],action) then return end
   end
   local function duplicate(job)
     return job and job.ch == ch and job.action == action and job.cfg == self.cfg

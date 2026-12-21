@@ -1,44 +1,75 @@
-"""Validate both channel profiles and SmartThings touch commands offline."""
+"""Validate all channel layouts and the command schemas used by the driver."""
 import json
+import re
+import sys
 import unittest
+from itertools import product
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import generate_ui
 
 
 class PresentationTests(unittest.TestCase):
-    def setUp(self):
-        caps = ROOT / "capabilities"
-        self.cap = json.loads((caps / "fingerbotTouch.json").read_text())
-        self.ui = json.loads((caps / "fingerbotTouch.presentation.json").read_text())
-        self.profile = (ROOT / "profiles/tuya-ble-touch.yml").read_text()
+    def test_generated_sources_are_current(self):
+        outputs = dict(generate_ui.files())
+        for path, contents in outputs.items():
+            self.assertEqual((ROOT / path).read_text(), contents, path)
+        tracked = {str(p.relative_to(ROOT)) for folder in ("profiles", "capabilities")
+                   for p in (ROOT / folder).glob("*") if p.is_file() and not p.name.startswith(".")}
+        self.assertEqual(set(outputs), tracked)
 
-    def test_detail_and_routines(self):
-        arg, = self.cap["commands"]["press"]["arguments"]
-        self.assertEqual(arg["name"], "value")
-        self.assertEqual(arg["schema"]["enum"], ["click", "short", "long"])
-        buttons = [item["pushButton"] for item in self.ui["detailView"]
-                   if item["displayType"] == "pushButton"]
-        self.assertEqual(buttons, [{"command": "press", "argument": k}
-                                   for k in arg["schema"]["enum"]])
-        action, = self.ui["automation"]["actions"]
-        self.assertEqual(action["list"]["command"], "press")
-        self.assertEqual([a["key"] for a in action["list"]["alternatives"]], arg["schema"]["enum"])
-        condition, = self.ui["automation"]["conditions"]
-        self.assertEqual(condition["list"]["value"], "mode.value")
-        modes = self.cap["attributes"]["mode"]["schema"]["properties"]["value"]["enum"]
-        self.assertCountEqual([a["key"] for a in condition["list"]["alternatives"]], modes)
+    def test_all_channel_pairs(self):
+        expected = {
+            "unused": set(),
+            "short": {"fingerbotShort", "fingerbotManual"},
+            "long": {"fingerbotLong", "fingerbotManual"},
+            "click": {"fingerbotShort", "fingerbotLong", "fingerbotManual"},
+            "switch": {"switch", "fingerbotSwitch", "fingerbotManual"},
+        }
+        for a, b in product(expected, repeat=2):
+            name = "tuya-ble-touch" if a == b == "unused" else f"touch-{a}-{b}"
+            text = (ROOT / "profiles" / (name + ".yml")).read_text()
+            first, second = text.split("  - id: channel2")
+            for idx, (layout, mode) in enumerate([(first, a), (second, b)]):
+                ids = re.findall(r"\{id: (?:platehouse25043\.)?(\w+), version: 1\}", layout)
+                common = {"fingerbotSettings"} | ({"refresh", "battery"} if idx == 0 else set())
+                self.assertCountEqual(ids, common | expected[mode], name)
+            self.assertEqual(re.findall(r"- name: (\w+)", text), ["ipAddress", "localKey", "childCid"])
 
-    def test_channels(self):
-        components, prefs = self.profile.split("preferences:")
-        for i, channel in enumerate(["main", "channel2"], 1):
-            section = components.split("  - id: " + channel + "\n")[1].split("\n  - id: ")[0]
-            self.assertIn("id: switch\n", section)
-            self.assertIn("id: platehouse25043." + self.cap["id"], section)
-            for key, default in (("mode", "unused"), ("autoResetMinutes", 0), ("onMs", 500), ("offMs", 2000),
-                                 ("shortMs", 500), ("longMs", 2000), ("invert", "keep"),
-                                 ("touchControl", "keep")):
-                entry = prefs.split(f"name: {key}{i}\n")[1].split("  - name:")[0]
-                self.assertIn(f"default: {default}\n", entry)
-        self.assertEqual(components.count("id: battery\n"), 1)
-        self.assertEqual(components.count("id: refresh\n"), 1)
+    def test_controls_and_routines(self):
+        presets = {"Short": ("short", "짧은 터치"), "Long": ("long", "긴 터치")}
+        durations = set()
+        for suffix in ["Settings", "Short", "Long", "Manual", "Switch"]:
+            path = ROOT / "capabilities" / ("fingerbot" + suffix)
+            spec = json.loads(path.with_suffix(".json").read_text())
+            ui = json.loads(path.with_suffix(".presentation.json").read_text())
+            if suffix in presets:
+                value, label = presets[suffix]
+                self.assertEqual(spec["commands"]["press"]["arguments"][0]["schema"]["enum"], [value])
+                button, = [c for c in ui["detailView"] if c["displayType"] == "pushButton"]
+                self.assertEqual(button["label"], label)
+                self.assertEqual(button["pushButton"], {"command": "press", "argument": value})
+                action, = ui["automation"]["actions"]
+                self.assertEqual(action["list"]["alternatives"], [{"key": value, "value": label}])
+            else:
+                self.assertNotIn("press", spec["commands"])
+            for item in ui["detailView"]:
+                kind = item["displayType"]
+                control = item[kind]
+                if kind in ("state", "pushButton"):
+                    continue
+                key = (control["state"] if kind == "list" else control)["value"].split(".")[0]
+                setter = spec["attributes"][key]["setter"]
+                cmd = control["command"]
+                self.assertEqual(cmd if isinstance(cmd, str) else cmd["name"], setter)
+                arg, = spec["commands"][setter]["arguments"]
+                self.assertEqual(arg["name"], "value")
+                self.assertEqual(arg["schema"], spec["attributes"][key]["schema"]["properties"]["value"])
+                if key.endswith("Seconds"):
+                    durations.add(key)
+                    self.assertEqual(kind, "stepper")
+                    self.assertEqual(control["step"], 0.1)
+                    self.assertEqual(control["range"], [0.1, 10])
+        self.assertEqual(durations, {"shortSeconds", "longSeconds", "onSeconds", "offSeconds"})

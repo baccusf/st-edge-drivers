@@ -1,0 +1,54 @@
+{
+  "id": "fingerbotLong",
+  "name": "Fingerbot Long",
+  "attributes": {
+    "longSeconds": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 10
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ]
+      },
+      "setter": "setLongSeconds"
+    }
+  },
+  "commands": {
+    "press": {
+      "name": "press",
+      "arguments": [
+        {
+          "name": "value",
+          "optional": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "long"
+            ]
+          }
+        }
+      ]
+    },
+    "setLongSeconds": {
+      "name": "setLongSeconds",
+      "arguments": [
+        {
+          "name": "value",
+          "optional": false,
+          "schema": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 10
+          }
+        }
+      ]
+    }
+  }
+}

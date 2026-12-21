@@ -1,6 +1,6 @@
 {
-  "id": "fingerbotTouch",
-  "name": "Fingerbot Touch",
+  "id": "fingerbotSettings",
+  "name": "Fingerbot Settings",
   "attributes": {
     "mode": {
       "schema": {
@@ -11,16 +11,18 @@
             "enum": [
               "unused",
               "click",
-              "switch",
-              "unknown"
+              "short",
+              "long",
+              "switch"
             ]
           }
         },
+        "additionalProperties": false,
         "required": [
           "value"
-        ],
-        "additionalProperties": false
-      }
+        ]
+      },
+      "setter": "setMode"
     },
     "notice": {
       "schema": {
@@ -30,16 +32,16 @@
             "type": "string"
           }
         },
+        "additionalProperties": false,
         "required": [
           "value"
-        ],
-        "additionalProperties": false
+        ]
       }
     }
   },
   "commands": {
-    "press": {
-      "name": "press",
+    "setMode": {
+      "name": "setMode",
       "arguments": [
         {
           "name": "value",
@@ -47,9 +49,11 @@
           "schema": {
             "type": "string",
             "enum": [
+              "unused",
               "click",
               "short",
-              "long"
+              "long",
+              "switch"
             ]
           }
         }

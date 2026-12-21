@@ -84,7 +84,7 @@ local function prepare(cfg, ch, p, action, allowed, before, offBit)
     if action == "configure" and not ensure(manualTouch, p.touchControl) then return end
     if p.mode == "switch" and not ensure(invert, p.invert) then return end
     if action == "configure" then
-      if not ensure(on, p.onMs) then return end
+      if p.mode == "switch" and not ensure(on, p.onMs) then return end
       if p.mode == "switch" and not ensure(off, p.offMs) then return end
       outcome="configured"
       return
@@ -109,7 +109,7 @@ local function prepare(cfg, ch, p, action, allowed, before, offBit)
     local logicalMs = (p.mode == "switch" and target == offBit) and p.offMs or p.onMs
     duration = ({short=p.shortMs, long=p.longMs})[action] or logicalMs
     if not ensure(dp, duration) then return end
-    if duration ~= normal then restore = {dp=dp, value=normal} end
+    if p.mode == "switch" and duration ~= normal then restore = {dp=dp, value=normal} end
     before()
     triggered = true
     write(ch, target)
@@ -133,6 +133,14 @@ local function prepare(cfg, ch, p, action, allowed, before, offBit)
 end
 
 function M.perform(cfg, ch, p, action, allowed, before, offBit)
+  if action ~= "configure" then
+    if p.mode == "click" then
+      if (action ~= "short" and action ~= "long") or
+          (p.selection and p.selection ~= "click" and p.selection ~= action) then return nil,"unavailable" end
+    elseif p.mode ~= "switch" or (action ~= "on" and action ~= "off") then
+      return nil,"unavailable"
+    end
+  end
   local plan, reason = prepare(cfg, ch, p, action, allowed, before, offBit == true)
   if reason then return plan and plan.dps, reason end
   local reset = plan.restore

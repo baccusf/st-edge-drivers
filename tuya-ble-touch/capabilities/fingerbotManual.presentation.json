@@ -1,0 +1,53 @@
+{
+  "dashboard": {
+    "states": [],
+    "actions": []
+  },
+  "detailView": [
+    {
+      "label": "수동 터치 허용",
+      "displayType": "list",
+      "list": {
+        "state": {
+          "value": "touchControl.value",
+          "alternatives": [
+            {
+              "key": "keep",
+              "value": "기기 설정 유지"
+            },
+            {
+              "key": "on",
+              "value": "켜기"
+            },
+            {
+              "key": "off",
+              "value": "끄기"
+            }
+          ]
+        },
+        "command": {
+          "name": "setTouchControl",
+          "argumentType": "string",
+          "alternatives": [
+            {
+              "key": "keep",
+              "value": "기기 설정 유지"
+            },
+            {
+              "key": "on",
+              "value": "켜기"
+            },
+            {
+              "key": "off",
+              "value": "끄기"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [],
+    "actions": []
+  }
+}

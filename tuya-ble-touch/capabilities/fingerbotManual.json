@@ -1,0 +1,45 @@
+{
+  "id": "fingerbotManual",
+  "name": "Fingerbot Manual",
+  "attributes": {
+    "touchControl": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "enum": [
+              "keep",
+              "on",
+              "off"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ]
+      },
+      "setter": "setTouchControl"
+    }
+  },
+  "commands": {
+    "setTouchControl": {
+      "name": "setTouchControl",
+      "arguments": [
+        {
+          "name": "value",
+          "optional": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "keep",
+              "on",
+              "off"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

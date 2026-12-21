@@ -30,7 +30,7 @@ package.loaded["tuya.wire"] = {new=function()
   return session
 end}
 local transport = require "transport"
-local pref={mode="click",onMs=500,offMs=2000,shortMs=300,longMs=2400}
+local pref={mode="click",onMs=500,offMs=2000,shortMs=500,longMs=2400}
 local function sample(ms, bit, mode, off, ch)
   ch=ch or 1
   local dps={}
@@ -42,7 +42,7 @@ local function sample(ms, bit, mode, off, ch)
 end
 local function run(frames, action, ch, fail, guard)
   observations,writes,sleeps,failed=frames,{},{},fail
-  local _,result=transport.perform({cid="node"},ch or 1,pref,action or "click",
+  local _,result=transport.perform({cid="node"},ch or 1,pref,action or "short",
     guard or function() return true end,function() end)
   return result
 end
@@ -55,28 +55,31 @@ assert(#writes==2 and #sleeps==4)
 wrote(1,103,500);wrote(2,1,true)
 assert(run({sample(600,true),sample(600,true),sample(600,true),sample(600,true)})=="settings")
 assert(#writes==1)
-assert(run({sample(500,true),sample(500,false)},"click",1,true)=="uncertain")
+assert(run({sample(500,true),sample(500,false)},"short",1,true)=="uncertain")
 assert(#writes==1 and #sleeps==0)
 assert(run({sample(500,true),sample(500,true),sample(500,true),sample(500,true)})=="uncertain")
 assert(#writes==1)
 local locked, after = sample(500,false), sample(500,true)
 locked.dps["105"], after.dps["105"] = false, false
-assert(run({locked,after},"click")=="done" and #writes==1)
+assert(run({locked,after},"short")=="done" and #writes==1)
 wrote(1,1,true)
 for k,v in pairs({["119"]=2,["1"]=1}) do
   local f=sample(500,false)
   f.dps[k]=v
   assert(run({f})~="done" and #writes==0)
 end
-assert(run({sample(500,false)},"click",1,false,function() return false end)=="changed")
+assert(run({sample(500,false)},"short",1,false,function() return false end)=="changed")
 assert(#writes==0)
 local other=sample(500,true)
 other.data={cid="wrong"}
 assert(run({other})=="connection" and #writes==0)
 -- Click mode uses the same duration for both bit transitions.
-assert(run({sample(500,true),sample(2400,true),sample(2400,false),sample(500,false)},"long")=="done")
-assert(#writes==3)
-wrote(1,103,2400);wrote(2,1,false);wrote(3,103,500)
+assert(run({sample(500,true),sample(2400,true),sample(2400,false)},"long")=="done")
+assert(#writes==2)
+wrote(1,103,2400);wrote(2,1,false)
+assert(run({},"click")=="unavailable" and #writes==0)
+assert(run({},"on")=="unavailable" and #writes==0)
+pref.shortMs=300
 assert(run({sample(500,true),sample(300,false)},"short")=="changed" and #writes==1)
 pref.mode="switch"
 local function sw(bit,on,off) return sample(on or 500,bit,"switch",off,2) end
@@ -85,13 +88,8 @@ assert(run({sw(false),sw(true)},"on",2)=="done" and #writes==1)
 wrote(1,2,true)
 assert(run({sw(true,nil,500),sw(true),sw(false)},"off",2)=="done" and #writes==2)
 wrote(1,118,2000);wrote(2,2,false)
-assert(run({sw(true),sw(true,500,300),sw(false,500,300),sw(false)},"short",2)=="done")
-assert(#writes==3)
-wrote(1,118,300);wrote(2,2,false);wrote(3,118,2000)
-assert(run({sw(false),sw(false,2400),sw(true,2400),sw(true)},"long",2)=="done")
-wrote(1,104,2400);wrote(2,2,true);wrote(3,104,500)
-assert(run({sw(true),sw(true,500,300),sw(false,500,300)},"short",2)=="restore")
-assert(#writes==3)
+assert(run({},"short",2)=="unavailable" and #writes==0)
+assert(run({},"long",2)=="unavailable" and #writes==0)
 assert(run({sample(500,false,"click",500,2),sw(false,500,500),sw(false)},"configure",2)=="configured")
 wrote(1,102,"switch");wrote(2,118,2000);assert(#writes==2)
 pref.touchControl=false

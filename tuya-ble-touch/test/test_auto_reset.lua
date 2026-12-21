@@ -20,10 +20,12 @@ local function advance(t)
   end
 end
 local device={
+  supports_capability_by_id=function(_,id) return not id:match("Short$") and not id:match("Long$") end,
+  try_update_metadata=function() end,
   preferences=prefs,profile={components={main="main",channel2="channel2"}},
   get_field=function(_,key) return fields[key] end,
   set_field=function(_,key,value,opts)
-    if key~="controller" then assert(opts.persist) end
+    if key~="controller" and key~="requestedProfile" then assert(opts.persist) end
     fields[key]=value
   end,
   emit_component_event=function(_,ch,e) events[ch][e.name]=e.value end,
@@ -41,9 +43,9 @@ local function cap(id)
     return function(v) return {name=key,value=v.value} end
   end})
 end
-local custom="platehouse25043.fingerbotTouch"
+local ns="platehouse25043.fingerbot"
 package.loaded["st.driver"]=function(_,h) handlers=h; return {run=function() end} end
-package.loaded["st.capabilities"]={switch=cap("switch"),refresh=cap("refresh"),battery=cap("battery"),[custom]=cap(custom)}
+package.loaded["st.capabilities"]={switch=cap("switch"),refresh=cap("refresh"),battery=cap("battery")}
 package.loaded.log={warn=error}
 package.loaded.cosock={spawn=function(fn) fn() end}
 package.loaded["cosock.socket"]={
@@ -73,6 +75,10 @@ package.loaded["tuya.wire"]={new=function()
   }
 end}
 
+local settingsId = ns.."Switch"
+for _,suffix in ipairs({"Settings","Short","Long","Manual","Switch"}) do
+  package.loaded["st.capabilities"][ns..suffix]=cap(ns..suffix)
+end
 require "init"
 local lifecycle, commands=handlers.lifecycle_handlers,handlers.capability_handlers
 local function switch(ch,action) commands.switch[action](nil,device,{component=ch}) end
@@ -132,28 +138,22 @@ advance(5902)
 assert(events.channel2.switch=="off" and #writes==count)
 switch("channel2","on")
 assert(bits["2"] and #writes==count+1 and events.channel2.switch=="on")
-prefs.autoResetMinutes2=0
-lifecycle.infoChanged(nil,device)
+commands[settingsId].setAutoResetMinutes(nil,device,{component="channel2",args={value=0}})
 advance(10000)
 assert(events.channel2.switch=="on" and not fields.switchReset2 and #writes==count+1)
 -- A shorter preference is measured from the same start. No DP is sent.
-prefs.autoResetMinutes2=20
-lifecycle.infoChanged(nil,device)
+commands[settingsId].setAutoResetMinutes(nil,device,{component="channel2",args={value=20}})
 advance(10601)
-prefs.autoResetMinutes2=10
-lifecycle.infoChanged(nil,device)
+commands[settingsId].setAutoResetMinutes(nil,device,{component="channel2",args={value=10}})
 assert(events.channel2.switch=="off" and #writes==count+1)
-prefs.autoResetMinutes2=0
-lifecycle.infoChanged(nil,device)
+commands[settingsId].setAutoResetMinutes(nil,device,{component="channel2",args={value=0}})
 assert(events.channel2.switch=="on" and #writes==count+1)
 -- An OFF triggered just before expiry may only be confirmed after its deadline.
-prefs.autoResetMinutes2=1
-lifecycle.infoChanged(nil,device)
+commands[settingsId].setAutoResetMinutes(nil,device,{component="channel2",args={value=1}})
 advance(10660)
 switch("channel2","off")
 assert(events.channel2.switch=="off" and bits["2"]==false and #writes==count+2)
 assert(not fields.switchReset2.since and not fields.switchReset2.offBit)
-prefs.mode1="unused"
-lifecycle.infoChanged(nil,device)
+commands[ns.."Settings"].setMode(nil,device,{component="main",args={value="unused"}})
 assert(not fields.switchReset1 and not next(timers))
 print("auto reset: passed")

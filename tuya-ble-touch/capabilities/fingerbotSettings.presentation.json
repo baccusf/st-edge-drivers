@@ -1,0 +1,133 @@
+{
+  "dashboard": {
+    "states": [
+      {
+        "label": "{{mode.value}}",
+        "alternatives": [
+          {
+            "key": "unused",
+            "value": "미사용"
+          },
+          {
+            "key": "click",
+            "value": "Click · 짧은 터치와 긴 터치"
+          },
+          {
+            "key": "short",
+            "value": "Click · 짧은 터치만"
+          },
+          {
+            "key": "long",
+            "value": "Click · 긴 터치만"
+          },
+          {
+            "key": "switch",
+            "value": "Switch · ON / OFF"
+          }
+        ]
+      }
+    ],
+    "actions": []
+  },
+  "detailView": [
+    {
+      "label": "사용 모드",
+      "displayType": "list",
+      "list": {
+        "state": {
+          "value": "mode.value",
+          "alternatives": [
+            {
+              "key": "unused",
+              "value": "미사용"
+            },
+            {
+              "key": "click",
+              "value": "Click · 짧은 터치와 긴 터치"
+            },
+            {
+              "key": "short",
+              "value": "Click · 짧은 터치만"
+            },
+            {
+              "key": "long",
+              "value": "Click · 긴 터치만"
+            },
+            {
+              "key": "switch",
+              "value": "Switch · ON / OFF"
+            }
+          ]
+        },
+        "command": {
+          "name": "setMode",
+          "argumentType": "string",
+          "alternatives": [
+            {
+              "key": "unused",
+              "value": "미사용"
+            },
+            {
+              "key": "click",
+              "value": "Click · 짧은 터치와 긴 터치"
+            },
+            {
+              "key": "short",
+              "value": "Click · 짧은 터치만"
+            },
+            {
+              "key": "long",
+              "value": "Click · 긴 터치만"
+            },
+            {
+              "key": "switch",
+              "value": "Switch · ON / OFF"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "label": "동작 상태",
+      "displayType": "state",
+      "state": {
+        "label": "{{notice.value}}"
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [
+      {
+        "label": "사용 모드",
+        "displayType": "list",
+        "list": {
+          "value": "mode.value",
+          "valueType": "string",
+          "alternatives": [
+            {
+              "key": "unused",
+              "value": "미사용"
+            },
+            {
+              "key": "click",
+              "value": "Click · 짧은 터치와 긴 터치"
+            },
+            {
+              "key": "short",
+              "value": "Click · 짧은 터치만"
+            },
+            {
+              "key": "long",
+              "value": "Click · 긴 터치만"
+            },
+            {
+              "key": "switch",
+              "value": "Switch · ON / OFF"
+            }
+          ]
+        }
+      }
+    ],
+    "actions": []
+  }
+}

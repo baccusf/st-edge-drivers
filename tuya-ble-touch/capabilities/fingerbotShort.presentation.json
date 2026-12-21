@@ -1,0 +1,49 @@
+{
+  "dashboard": {
+    "states": [],
+    "actions": []
+  },
+  "detailView": [
+    {
+      "label": "짧은 터치",
+      "displayType": "pushButton",
+      "pushButton": {
+        "command": "press",
+        "argument": "short"
+      }
+    },
+    {
+      "label": "짧은 터치 시간 (초)",
+      "displayType": "stepper",
+      "stepper": {
+        "command": {
+          "name": "setShortSeconds"
+        },
+        "value": "shortSeconds.value",
+        "range": [
+          0.1,
+          10
+        ],
+        "step": 0.1
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [],
+    "actions": [
+      {
+        "label": "짧은 터치",
+        "displayType": "list",
+        "list": {
+          "command": "press",
+          "alternatives": [
+            {
+              "key": "short",
+              "value": "짧은 터치"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

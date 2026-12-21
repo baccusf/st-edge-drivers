@@ -1,0 +1,95 @@
+{
+  "dashboard": {
+    "states": [],
+    "actions": []
+  },
+  "detailView": [
+    {
+      "label": "ON 시간 (초)",
+      "displayType": "stepper",
+      "stepper": {
+        "command": {
+          "name": "setOnSeconds"
+        },
+        "value": "onSeconds.value",
+        "range": [
+          0.1,
+          10
+        ],
+        "step": 0.1
+      }
+    },
+    {
+      "label": "OFF 시간 (초)",
+      "displayType": "stepper",
+      "stepper": {
+        "command": {
+          "name": "setOffSeconds"
+        },
+        "value": "offSeconds.value",
+        "range": [
+          0.1,
+          10
+        ],
+        "step": 0.1
+      }
+    },
+    {
+      "label": "자동 초기화 (분, 0은 해제)",
+      "displayType": "numberField",
+      "numberField": {
+        "command": "setAutoResetMinutes",
+        "value": "autoResetMinutes.value",
+        "range": [
+          0,
+          1440
+        ]
+      }
+    },
+    {
+      "label": "스위치 반전",
+      "displayType": "list",
+      "list": {
+        "state": {
+          "value": "invert.value",
+          "alternatives": [
+            {
+              "key": "keep",
+              "value": "기기 설정 유지"
+            },
+            {
+              "key": "on",
+              "value": "켜기"
+            },
+            {
+              "key": "off",
+              "value": "끄기"
+            }
+          ]
+        },
+        "command": {
+          "name": "setInvert",
+          "argumentType": "string",
+          "alternatives": [
+            {
+              "key": "keep",
+              "value": "기기 설정 유지"
+            },
+            {
+              "key": "on",
+              "value": "켜기"
+            },
+            {
+              "key": "off",
+              "value": "끄기"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [],
+    "actions": []
+  }
+}
