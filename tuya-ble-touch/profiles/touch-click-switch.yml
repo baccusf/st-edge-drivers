@@ -2,6 +2,7 @@
 name: touch-click-switch
 metadata:
   vid: fb32ac79-d2d8-3bcd-a277-d4bd95d9f73e
+  mnmn: SmartThingsCommunity
 components:
   - id: main
     label: "채널 1"

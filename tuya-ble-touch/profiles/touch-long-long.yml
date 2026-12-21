@@ -2,6 +2,7 @@
 name: touch-long-long
 metadata:
   vid: 73dfc985-372b-3b9c-904f-8c5ebcf91b76
+  mnmn: SmartThingsCommunity
 components:
   - id: main
     label: "채널 1"

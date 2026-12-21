@@ -63,7 +63,8 @@ local function publish(device,selected,status,dps,logical)
     end
     if selected == 0 or selected == ch then
       local notice = status
-      if values.mode == "unused" then notice="unused"
+      if status == "setup" or status == "connection" then notice=status
+      elseif values.mode == "unused" then notice="unused"
       elseif status == "connected" then
         local desired = values.mode=="switch" and "switch" or "click"
         if mode ~= desired then notice="mode"

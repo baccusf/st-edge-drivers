@@ -68,7 +68,13 @@ end
 local function mode(ch,v) edit(ch,"Settings","setMode",v) end
 local function press(ch,k) edit(ch,k,"press",k:lower()) end
 local function power(ch,k) actions.switch[k](nil,device,{component=ch}) end
+device.preferences={}
 lifecycle.init(nil,device);drain()
+assert(events.main.notice=="IP, 키와 CID를 설정하세요")
+actions.refresh.refresh(nil,device);drain()
+assert(events.main.notice=="IP, 키와 CID를 설정하세요" and #touches==0)
+device.preferences=p
+lifecycle.infoChanged(nil,device);drain()
 assert(events.main.mode=="unused" and events.main.battery==84)
 press("main","Short");drain();assert(#touches==0)
 mode("main","click");mode("channel2","switch");drain()

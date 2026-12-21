@@ -2,6 +2,7 @@
 name: touch-switch-unused
 metadata:
   vid: 73d44f7a-7782-36a0-9516-32cbe2a4e46d
+  mnmn: SmartThingsCommunity
 components:
   - id: main
     label: "채널 1"

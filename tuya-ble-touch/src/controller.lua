@@ -116,7 +116,7 @@ function M:configure(apply, edited)
   for ch, pref in ipairs(self.channels) do
     local active = pref.mode ~= "unused"
     if not edited or edited == ch then
-      self.publish(self.device,ch,not active and "unused" or (self.cfg and "ready" or "setup"))
+      self.publish(self.device,ch,not self.cfg and "setup" or (active and "ready" or "unused"))
     end
     if apply and active and self.cfg and
        (pending[ch] or not same(previous,self.cfg) or not same(old[ch],pref)) then

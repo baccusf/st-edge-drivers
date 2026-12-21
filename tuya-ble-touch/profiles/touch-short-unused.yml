@@ -2,6 +2,7 @@
 name: touch-short-unused
 metadata:
   vid: 2980bdce-60e1-38d0-9bb8-fa49c583ffc8
+  mnmn: SmartThingsCommunity
 components:
   - id: main
     label: "채널 1"

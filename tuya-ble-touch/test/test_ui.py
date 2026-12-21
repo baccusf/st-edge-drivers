@@ -48,6 +48,7 @@ class PresentationTests(unittest.TestCase):
             name = "tuya-ble-touch" if a == b == "unused" else f"touch-{a}-{b}"
             text = (ROOT / "profiles" / (name + ".yml")).read_text()
             self.assertIn(f"  vid: {vids[name]}\n", text)
+            self.assertIn("  mnmn: SmartThingsCommunity\n", text)
             config = generate_ui.device_config(a, b)
             self.assertEqual([x["capability"] for x in config["detailView"]],
                              re.findall(r"\{id: ([\w.]+), version: 1\}", text))

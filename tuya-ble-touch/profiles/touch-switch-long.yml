@@ -2,6 +2,7 @@
 name: touch-switch-long
 metadata:
   vid: 5eb3acc0-73b5-3f29-94c7-3d8ffe96d14c
+  mnmn: SmartThingsCommunity
 components:
   - id: main
     label: "채널 1"
